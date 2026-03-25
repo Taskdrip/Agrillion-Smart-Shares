@@ -1,8 +1,10 @@
-# Workspace
+# SmartShares AG
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+Full-stack fintech super app MVP by Agrillion Global / Agricshare Ventures.
+
+**Tagline:** Turn Airtime and Data Discounts into Agriculture Share Ownership
 
 ## Stack
 
@@ -10,87 +12,144 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **Node.js version**: 24
 - **Package manager**: pnpm
 - **TypeScript version**: 5.9
+- **Frontend**: React + Vite (Tailwind, Framer Motion, Recharts, React Hook Form)
 - **API framework**: Express 5
 - **Database**: PostgreSQL + Drizzle ORM
 - **Validation**: Zod (`zod/v4`), `drizzle-zod`
 - **API codegen**: Orval (from OpenAPI spec)
+- **Auth**: JWT (bcryptjs + jsonwebtoken)
 - **Build**: esbuild (CJS bundle)
 
 ## Structure
 
 ```text
 artifacts-monorepo/
-├── artifacts/              # Deployable applications
-│   └── api-server/         # Express API server
-├── lib/                    # Shared libraries
+├── artifacts/
+│   ├── api-server/         # Express API server (port auto-assigned)
+│   └── smartshares/        # React + Vite frontend (preview at /)
+├── lib/
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
 │   ├── api-zod/            # Generated Zod schemas from OpenAPI
 │   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts (single workspace package)
-│   └── src/                # Individual .ts scripts, run via `pnpm --filter @workspace/scripts run <script>`
-├── pnpm-workspace.yaml     # pnpm workspace (artifacts/*, lib/*, lib/integrations/*, scripts)
-├── tsconfig.base.json      # Shared TS options (composite, bundler resolution, es2022)
-├── tsconfig.json           # Root TS project references
-└── package.json            # Root package with hoisted devDeps
+├── scripts/                # Utility scripts
+└── attached_assets/        # SmartShares AG logo
 ```
 
-## TypeScript & Composite Projects
+## Brand Colors
 
-Every package extends `tsconfig.base.json` which sets `composite: true`. The root `tsconfig.json` lists all packages as project references. This means:
+- Green: `#0B8F3C` (primary)
+- White: `#FFFFFF`
+- Black: `#121212` (dark bg)
+- Gold: `#D4AF37` (financial numbers)
 
-- **Always typecheck from the root** — run `pnpm run typecheck` (which runs `tsc --build --emitDeclarationOnly`). This builds the full dependency graph so that cross-package imports resolve correctly. Running `tsc` inside a single package will fail if its dependencies haven't been built yet.
-- **`emitDeclarationOnly`** — we only emit `.d.ts` files during typecheck; actual JS bundling is handled by esbuild/tsx/vite...etc, not `tsc`.
-- **Project references** — when package A depends on package B, A's `tsconfig.json` must list B in its `references` array. `tsc --build` uses this to determine build order and skip up-to-date packages.
+## Features
 
-## Root Scripts
+### Authentication
+- Email or phone number login/register
+- JWT tokens, 7-day expiry
+- Referral code on registration
 
-- `pnpm run build` — runs `typecheck` first, then recursively runs `build` in all packages that define it
-- `pnpm run typecheck` — runs `tsc --build --emitDeclarationOnly` using project references
+### Wallet System
+- Fund, withdraw, transfer
+- ₦1,000,000 daily spending limit
+- Cashback tracking
 
-## Packages
+### Telecom (VTU)
+- MTN, Airtel, GLO, 9mobile airtime & data
+- 1% discount → converted to AG Shares
+- 0.5% cashback
+- Pay with AG Shares option
 
-### `artifacts/api-server` (`@workspace/api-server`)
+### AG Share Engine
+- Total Supply: 1,000,000,000 shares
+- Scarcity pricing tiers (₦1 → ₦1,000)
+- 5% platform fee on conversions
+- Uses "conversion" terminology
 
-Express 5 API server. Routes live in `src/routes/` and use `@workspace/api-zod` for request and response validation and `@workspace/db` for persistence.
+### Mining System
+- Daily claimable rewards based on remaining supply
+- 24-hour cooldown
 
-- Entry: `src/index.ts` — reads `PORT`, starts Express
-- App setup: `src/app.ts` — mounts CORS, JSON/urlencoded parsing, routes at `/api`
-- Routes: `src/routes/index.ts` mounts sub-routers; `src/routes/health.ts` exposes `GET /health` (full path: `/api/health`)
-- Depends on: `@workspace/db`, `@workspace/api-zod`
-- `pnpm --filter @workspace/api-server run dev` — run the dev server
-- `pnpm --filter @workspace/api-server run build` — production esbuild bundle (`dist/index.cjs`)
-- Build bundles an allowlist of deps (express, cors, pg, drizzle-orm, zod, etc.) and externalizes the rest
+### Referral System
+- Unique referral codes
+- 5 referrals = 0.1 AG reward
 
-### `lib/db` (`@workspace/db`)
+### Daily Spin Wheel
+- Prizes: naira, shares, cashback
+- 24-hour cooldown
+- Streak tracking
 
-Database layer using Drizzle ORM with PostgreSQL. Exports a Drizzle client instance and schema models.
+### Bill Payments
+- Electricity (multiple DISCOs)
+- TV (DStv, GOtv, StarTimes)
+- Discount + cashback + shares on all payments
 
-- `src/index.ts` — creates a `Pool` + Drizzle instance, exports schema
-- `src/schema/index.ts` — barrel re-export of all models
-- `src/schema/<modelname>.ts` — table definitions with `drizzle-zod` insert schemas (no models definitions exist right now)
-- `drizzle.config.ts` — Drizzle Kit config (requires `DATABASE_URL`, automatically provided by Replit)
-- Exports: `.` (pool, db, schema), `./schema` (schema only)
+### Agriculture Portfolio
+- Agricshare Ventures farm cards
+- 6 seeded farms across Nigeria
 
-Production migrations are handled by Replit when publishing. In development, we just use `pnpm --filter @workspace/db run push`, and we fallback to `pnpm --filter @workspace/db run push-force`.
+### Admin Panel
+- User management table
+- Platform stats dashboard
+- Only visible to admin users
 
-### `lib/api-spec` (`@workspace/api-spec`)
+### Liquidity Pool
+- Users can contribute naira
+- Shows pool balance, demand, stability
 
-Owns the OpenAPI 3.1 spec (`openapi.yaml`) and the Orval config (`orval.config.ts`). Running codegen produces output into two sibling packages:
+## Database Tables
 
-1. `lib/api-client-react/src/generated/` — React Query hooks + fetch client
-2. `lib/api-zod/src/generated/` — Zod schemas
+- `users` - User accounts
+- `wallets` - Wallet balances
+- `transactions` - Transaction history
+- `share_balances` - AG Share balances per user
+- `share_transactions` - Share conversion history
+- `global_share_state` - Platform-wide share tracking
+- `referrals` - Referral relationships
+- `farms` - Agricshare Ventures farms
+- `spins` - Spin wheel history
 
-Run codegen: `pnpm --filter @workspace/api-spec run codegen`
+## API Integrations
 
-### `lib/api-zod` (`@workspace/api-zod`)
+### Flutterwave (Payments)
+- Mock mode when keys not set
+- Webhook endpoint: `POST /api/payments/flutterwave/webhook`
 
-Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used by `api-server` for response validation.
+### VTU (Airtime/Data)
+- Mock mode (simulated successful transactions)
+- Extend with real VTU provider credentials
 
-### `lib/api-client-react` (`@workspace/api-client-react`)
+## Environment Variables Required
 
-Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
+- `DATABASE_URL` - Auto-provisioned by Replit
+- `JWT_SECRET` - Set for security (defaults to dev secret)
+- `FLW_PUBLIC_KEY` - Flutterwave public key
+- `FLW_SECRET_KEY` - Flutterwave secret key
+- `FLW_ENCRYPTION_KEY` - Flutterwave encryption key
+- `VTU_API_KEY` - VTU provider API key
+- `VTU_SECRET_KEY` - VTU provider secret
+- `VTU_BASE_URL` - VTU provider base URL
 
-### `scripts` (`@workspace/scripts`)
+## API Codegen
 
-Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+After changing `lib/api-spec/openapi.yaml`, run:
+```bash
+pnpm --filter @workspace/api-spec run codegen
+```
+
+## Development Commands
+
+```bash
+# Start frontend
+pnpm --filter @workspace/smartshares run dev
+
+# Start API server
+pnpm --filter @workspace/api-server run dev
+
+# Push DB schema
+pnpm --filter @workspace/db run push
+
+# Run codegen
+pnpm --filter @workspace/api-spec run codegen
+```

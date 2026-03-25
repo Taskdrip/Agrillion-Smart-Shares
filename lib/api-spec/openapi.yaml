@@ -1,22 +1,45 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: SmartShares AG API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: wallet
+    description: Wallet operations
+  - name: payments
+    description: Payment operations
+  - name: vtu
+    description: VTU airtime and data operations
+  - name: shares
+    description: AG Share operations
+  - name: liquidity
+    description: Liquidity pool operations
+  - name: referral
+    description: Referral operations
+  - name: bills
+    description: Bill payment operations
+  - name: farms
+    description: Agriculture portfolio
+  - name: admin
+    description: Admin operations
+  - name: spin
+    description: Daily spin wheel
+  - name: leaderboard
+    description: Leaderboard
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,7 +47,600 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterRequest"
+      responses:
+        "201":
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /user/profile:
+    get:
+      operationId: getUserProfile
+      tags: [auth]
+      summary: Get user profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
+  /wallet:
+    get:
+      operationId: getWallet
+      tags: [wallet]
+      summary: Get wallet balance and info
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Wallet info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletInfo"
+
+  /wallet/fund:
+    post:
+      operationId: fundWallet
+      tags: [wallet]
+      summary: Fund wallet
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FundWalletRequest"
+      responses:
+        "200":
+          description: Wallet funded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WalletInfo"
+
+  /wallet/withdraw:
+    post:
+      operationId: withdrawWallet
+      tags: [wallet]
+      summary: Withdraw from wallet
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawRequest"
+      responses:
+        "200":
+          description: Withdrawal initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResult"
+
+  /wallet/transfer:
+    post:
+      operationId: transferWallet
+      tags: [wallet]
+      summary: Transfer from wallet
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferRequest"
+      responses:
+        "200":
+          description: Transfer successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionResult"
+
+  /wallet/transactions:
+    get:
+      operationId: getWalletTransactions
+      tags: [wallet]
+      summary: Get wallet transaction history
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TransactionList"
+
+  /payments/flutterwave/initiate:
+    post:
+      operationId: initiateFlutterwavePayment
+      tags: [payments]
+      summary: Initiate Flutterwave payment
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentInitRequest"
+      responses:
+        "200":
+          description: Payment initiated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentInitResponse"
+
+  /payments/flutterwave/webhook:
+    post:
+      operationId: flutterwaveWebhook
+      tags: [payments]
+      summary: Flutterwave webhook
+      responses:
+        "200":
+          description: Webhook received
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /payments/flutterwave/verify/{tx_ref}:
+    get:
+      operationId: verifyFlutterwavePayment
+      tags: [payments]
+      summary: Verify Flutterwave payment
+      parameters:
+        - name: tx_ref
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Payment verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentVerifyResponse"
+
+  /vtu/airtime:
+    post:
+      operationId: buyAirtime
+      tags: [vtu]
+      summary: Buy airtime
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AirtimeRequest"
+      responses:
+        "200":
+          description: Airtime purchased
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VtuResult"
+
+  /vtu/data:
+    post:
+      operationId: buyData
+      tags: [vtu]
+      summary: Buy data bundle
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DataRequest"
+      responses:
+        "200":
+          description: Data purchased
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VtuResult"
+
+  /vtu/data-plans:
+    get:
+      operationId: getDataPlans
+      tags: [vtu]
+      summary: Get available data plans
+      parameters:
+        - name: network
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [mtn, airtel, glo, 9mobile]
+      responses:
+        "200":
+          description: Data plans
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataPlanList"
+
+  /shares/buy:
+    post:
+      operationId: convertToShares
+      tags: [shares]
+      summary: Convert to AG Shares
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareConversionRequest"
+      responses:
+        "200":
+          description: Shares converted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareConversionResult"
+
+  /shares/sell:
+    post:
+      operationId: convertFromShares
+      tags: [shares]
+      summary: Convert AG Shares to naira
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShareConversionRequest"
+      responses:
+        "200":
+          description: Shares converted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareConversionResult"
+
+  /shares/price:
+    get:
+      operationId: getSharePrice
+      tags: [shares]
+      summary: Get current AG Share price
+      responses:
+        "200":
+          description: Current share price
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SharePriceInfo"
+
+  /shares/balance:
+    get:
+      operationId: getShareBalance
+      tags: [shares]
+      summary: Get user AG share balance
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Share balance
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareBalance"
+
+  /shares/history:
+    get:
+      operationId: getShareHistory
+      tags: [shares]
+      summary: Get share transaction history
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Share history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShareHistoryList"
+
+  /liquidity:
+    get:
+      operationId: getLiquidityPool
+      tags: [liquidity]
+      summary: Get liquidity pool info
+      responses:
+        "200":
+          description: Liquidity pool info
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiquidityPool"
+
+  /liquidity/add:
+    post:
+      operationId: addLiquidity
+      tags: [liquidity]
+      summary: Add to liquidity pool
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LiquidityRequest"
+      responses:
+        "200":
+          description: Liquidity added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LiquidityPool"
+
+  /referral/apply:
+    post:
+      operationId: applyReferral
+      tags: [referral]
+      summary: Apply referral code
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReferralRequest"
+      responses:
+        "200":
+          description: Referral applied
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /referral/stats:
+    get:
+      operationId: getReferralStats
+      tags: [referral]
+      summary: Get referral stats
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Referral stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferralStats"
+
+  /bills/electricity:
+    post:
+      operationId: payElectricity
+      tags: [bills]
+      summary: Pay electricity bill
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ElectricityRequest"
+      responses:
+        "200":
+          description: Bill paid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillResult"
+
+  /bills/tv:
+    post:
+      operationId: payTv
+      tags: [bills]
+      summary: Pay TV subscription
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TvRequest"
+      responses:
+        "200":
+          description: Bill paid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BillResult"
+
+  /farms:
+    get:
+      operationId: getFarms
+      tags: [farms]
+      summary: Get agriculture portfolio
+      responses:
+        "200":
+          description: Farm list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FarmList"
+
+  /spin:
+    post:
+      operationId: dailySpin
+      tags: [spin]
+      summary: Daily spin wheel
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Spin result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpinResult"
+
+  /spin/status:
+    get:
+      operationId: getSpinStatus
+      tags: [spin]
+      summary: Get spin status
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Spin status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SpinStatus"
+
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [leaderboard]
+      summary: Get leaderboard
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LeaderboardList"
+
+  /mining/status:
+    get:
+      operationId: getMiningStatus
+      tags: [shares]
+      summary: Get mining status and rewards
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Mining status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MiningStatus"
+
+  /mining/claim:
+    post:
+      operationId: claimMiningReward
+      tags: [shares]
+      summary: Claim mining reward
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Reward claimed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MiningClaimResult"
+
+  /admin/users:
+    get:
+      operationId: adminGetUsers
+      tags: [admin]
+      summary: Get all users (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUserList"
+
+  /admin/stats:
+    get:
+      operationId: adminGetStats
+      tags: [admin]
+      summary: Get platform stats (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Platform stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +650,813 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        message:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+      required:
+        - success
+
+    RegisterRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        password:
+          type: string
+          minLength: 6
+        referralCode:
+          type: string
+      required:
+        - name
+        - password
+
+    LoginRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+          description: Email or phone number
+        password:
+          type: string
+      required:
+        - identifier
+        - password
+
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/UserProfile"
+      required:
+        - token
+        - user
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        referralCode:
+          type: string
+        isAdmin:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - referralCode
+        - isAdmin
+        - createdAt
+
+    WalletInfo:
+      type: object
+      properties:
+        balance:
+          type: number
+        cashback:
+          type: number
+        totalDeposited:
+          type: number
+        totalWithdrawn:
+          type: number
+        dailySpent:
+          type: number
+        dailyLimit:
+          type: number
+      required:
+        - balance
+        - cashback
+        - totalDeposited
+        - totalWithdrawn
+        - dailySpent
+        - dailyLimit
+
+    FundWalletRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 100
+      required:
+        - amount
+
+    WithdrawRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 100
+        bankAccount:
+          type: string
+        bankCode:
+          type: string
+      required:
+        - amount
+        - bankAccount
+        - bankCode
+
+    TransferRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 100
+        recipientPhone:
+          type: string
+      required:
+        - amount
+        - recipientPhone
+
+    TransactionResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        transactionId:
+          type: string
+        amount:
+          type: number
+        newBalance:
+          type: number
+        message:
+          type: string
+      required:
+        - success
+        - transactionId
+        - amount
+        - newBalance
+
+    TransactionList:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+      required:
+        - transactions
+
+    Transaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [fund, withdraw, airtime, data, bill, share_buy, share_sell, cashback, referral, spin, mining]
+        amount:
+          type: number
+        description:
+          type: string
+        status:
+          type: string
+          enum: [pending, success, failed]
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - amount
+        - description
+        - status
+        - createdAt
+
+    PaymentInitRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 100
+        email:
+          type: string
+      required:
+        - amount
+
+    PaymentInitResponse:
+      type: object
+      properties:
+        paymentLink:
+          type: string
+        txRef:
+          type: string
+      required:
+        - paymentLink
+        - txRef
+
+    PaymentVerifyResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+      required:
+        - status
+        - amount
+        - currency
+
+    AirtimeRequest:
+      type: object
+      properties:
+        network:
+          type: string
+          enum: [mtn, airtel, glo, 9mobile]
+        phone:
+          type: string
+        amount:
+          type: number
+          minimum: 50
+          maximum: 50000
+        payWithShares:
+          type: boolean
+      required:
+        - network
+        - phone
+        - amount
+
+    DataRequest:
+      type: object
+      properties:
+        network:
+          type: string
+          enum: [mtn, airtel, glo, 9mobile]
+        phone:
+          type: string
+        planCode:
+          type: string
+        amount:
+          type: number
+        payWithShares:
+          type: boolean
+      required:
+        - network
+        - phone
+        - planCode
+        - amount
+
+    DataPlanList:
+      type: object
+      properties:
+        plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/DataPlan"
+      required:
+        - plans
+
+    DataPlan:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        amount:
+          type: number
+        validity:
+          type: string
+      required:
+        - code
+        - name
+        - amount
+        - validity
+
+    VtuResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        discount:
+          type: number
+        cashback:
+          type: number
+        sharesEarned:
+          type: number
+        newWalletBalance:
+          type: number
+        newShareBalance:
+          type: number
+      required:
+        - success
+        - message
+        - discount
+        - cashback
+        - sharesEarned
+
+    ShareConversionRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 1
+      required:
+        - amount
+
+    ShareConversionResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        sharesAmount:
+          type: number
+        nairaAmount:
+          type: number
+        sharePrice:
+          type: number
+        fee:
+          type: number
+        newShareBalance:
+          type: number
+        newWalletBalance:
+          type: number
+      required:
+        - success
+        - sharesAmount
+        - nairaAmount
+        - sharePrice
+        - fee
+        - newShareBalance
+        - newWalletBalance
+
+    SharePriceInfo:
+      type: object
+      properties:
+        currentPrice:
+          type: number
+        totalSold:
+          type: number
+        totalSupply:
+          type: number
+        nextTierAt:
+          type: number
+        nextTierPrice:
+          type: number
+        tier:
+          type: integer
+        scarcityPercentage:
+          type: number
+      required:
+        - currentPrice
+        - totalSold
+        - totalSupply
+        - tier
+        - scarcityPercentage
+
+    ShareBalance:
+      type: object
+      properties:
+        shares:
+          type: number
+        valueInNaira:
+          type: number
+        miningRewardsEarned:
+          type: number
+        totalEarned:
+          type: number
+      required:
+        - shares
+        - valueInNaira
+        - miningRewardsEarned
+        - totalEarned
+
+    ShareHistoryList:
+      type: object
+      properties:
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShareTransaction"
+      required:
+        - history
+
+    ShareTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [buy, sell, earn, mining]
+        shares:
+          type: number
+        nairaAmount:
+          type: number
+        sharePrice:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - type
+        - shares
+        - nairaAmount
+        - sharePrice
+        - createdAt
+
+    LiquidityPool:
+      type: object
+      properties:
+        totalBalance:
+          type: number
+        shareDemand:
+          type: number
+        priceStability:
+          type: number
+        myContribution:
+          type: number
+      required:
+        - totalBalance
+        - shareDemand
+        - priceStability
+
+    LiquidityRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 1000
+      required:
+        - amount
+
+    ReferralRequest:
+      type: object
+      properties:
+        code:
+          type: string
+      required:
+        - code
+
+    ReferralStats:
+      type: object
+      properties:
+        totalReferrals:
+          type: integer
+        completedReferrals:
+          type: integer
+        pendingReferrals:
+          type: integer
+        totalSharesEarned:
+          type: number
+        referralCode:
+          type: string
+        referrals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReferralItem"
+      required:
+        - totalReferrals
+        - completedReferrals
+        - pendingReferrals
+        - totalSharesEarned
+        - referralCode
+        - referrals
+
+    ReferralItem:
+      type: object
+      properties:
+        name:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum: [pending, completed]
+      required:
+        - name
+        - joinedAt
+        - status
+
+    ElectricityRequest:
+      type: object
+      properties:
+        disco:
+          type: string
+          enum: [ekedc, ibedc, phedc, aedc, eedc, jedc, kedco, yedc, bedc]
+        meterNumber:
+          type: string
+        amount:
+          type: number
+          minimum: 500
+        meterType:
+          type: string
+          enum: [prepaid, postpaid]
+        payWithShares:
+          type: boolean
+      required:
+        - disco
+        - meterNumber
+        - amount
+        - meterType
+
+    TvRequest:
+      type: object
+      properties:
+        provider:
+          type: string
+          enum: [dstv, gotv, startimes]
+        smartcard:
+          type: string
+        planCode:
+          type: string
+        amount:
+          type: number
+        payWithShares:
+          type: boolean
+      required:
+        - provider
+        - smartcard
+        - planCode
+        - amount
+
+    BillResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        message:
+          type: string
+        discount:
+          type: number
+        cashback:
+          type: number
+        sharesEarned:
+          type: number
+        token:
+          type: string
+      required:
+        - success
+        - message
+        - discount
+        - cashback
+        - sharesEarned
+
+    FarmList:
+      type: object
+      properties:
+        farms:
+          type: array
+          items:
+            $ref: "#/components/schemas/Farm"
+        totalInvestment:
+          type: number
+        totalProjectedRevenue:
+          type: number
+      required:
+        - farms
+        - totalInvestment
+        - totalProjectedRevenue
+
+    Farm:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        location:
+          type: string
+        crop:
+          type: string
+        projectedRevenue:
+          type: number
+        investmentAmount:
+          type: number
+        status:
+          type: string
+          enum: [active, harvesting, completed]
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - location
+        - crop
+        - projectedRevenue
+        - investmentAmount
+        - status
+        - startDate
+        - endDate
+
+    SpinResult:
+      type: object
+      properties:
+        prize:
+          type: string
+        prizeType:
+          type: string
+          enum: [naira, shares, cashback, none]
+        amount:
+          type: number
+        newBalance:
+          type: number
+        nextSpinAt:
+          type: string
+          format: date-time
+      required:
+        - prize
+        - prizeType
+        - amount
+        - nextSpinAt
+
+    SpinStatus:
+      type: object
+      properties:
+        canSpin:
+          type: boolean
+        nextSpinAt:
+          type: string
+          format: date-time
+        totalSpins:
+          type: integer
+        streak:
+          type: integer
+      required:
+        - canSpin
+        - totalSpins
+        - streak
+
+    LeaderboardList:
+      type: object
+      properties:
+        leaderboard:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
+      required:
+        - leaderboard
+
+    LeaderboardEntry:
+      type: object
+      properties:
+        rank:
+          type: integer
+        name:
+          type: string
+        shares:
+          type: number
+        totalTransactions:
+          type: integer
+        badge:
+          type: string
+      required:
+        - rank
+        - name
+        - shares
+        - totalTransactions
+
+    MiningStatus:
+      type: object
+      properties:
+        dailyRate:
+          type: number
+        remainingSupply:
+          type: number
+        totalMined:
+          type: number
+        lastClaimedAt:
+          type: string
+          format: date-time
+        pendingReward:
+          type: number
+        canClaim:
+          type: boolean
+      required:
+        - dailyRate
+        - remainingSupply
+        - totalMined
+        - pendingReward
+        - canClaim
+
+    MiningClaimResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        reward:
+          type: number
+        newShareBalance:
+          type: number
+        nextClaimAt:
+          type: string
+          format: date-time
+      required:
+        - success
+        - reward
+        - newShareBalance
+        - nextClaimAt
+
+    AdminUserList:
+      type: object
+      properties:
+        users:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminUser"
+        total:
+          type: integer
+      required:
+        - users
+        - total
+
+    AdminUser:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        walletBalance:
+          type: number
+        shareBalance:
+          type: number
+        totalTransactions:
+          type: integer
+        isAdmin:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - walletBalance
+        - shareBalance
+        - totalTransactions
+        - isAdmin
+        - createdAt
+
+    AdminStats:
+      type: object
+      properties:
+        totalUsers:
+          type: integer
+        totalRevenue:
+          type: number
+        totalTransactions:
+          type: integer
+        totalSharesSold:
+          type: number
+        currentSharePrice:
+          type: number
+        liquidityPool:
+          type: number
+        totalAirtimeSold:
+          type: number
+        totalDataSold:
+          type: number
+        totalBillsPaid:
+          type: number
+      required:
+        - totalUsers
+        - totalRevenue
+        - totalTransactions
+        - totalSharesSold
+        - currentSharePrice
+        - liquidityPool
+        - totalAirtimeSold
+        - totalDataSold
+        - totalBillsPaid

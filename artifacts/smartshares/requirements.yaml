@@ -1,0 +1,20 @@
+packages:
+  "framer-motion": "For page transitions, spin wheel animation, and fluid UI interactions"
+  "recharts": "For the AG Shares price history chart and admin dashboard analytics"
+  "date-fns": "For formatting transaction timestamps and mining cooldowns"
+  "react-hook-form": "For robust and performant form state management"
+  "@hookform/resolvers": "For integrating Zod validation with react-hook-form"
+  "lucide-react": "For beautiful, consistent iconography across the app"
+
+images:
+  - path: "artifacts/smartshares/public/images/auth-bg.png"
+    description: "Abstract luxury fintech background, dark mode, deep black #121212 with glowing subtle green #0B8F3C and gold #D4AF37 geometric mesh lines, high resolution, professional"
+    aspect_ratio: "16:9"
+  - path: "artifacts/smartshares/public/images/hero-banner.png"
+    description: "Modern agricultural technology illustration, dark background, glowing green crops, futuristic farming, luxury financial elements, gold accents"
+    aspect_ratio: "16:9"
+
+notes:
+  - Global fetch interceptor added in auth provider to automatically inject Bearer tokens for all @workspace/api-client-react hooks.
+  - Using Syne (display) and Plus Jakarta Sans (body) for a premium fintech feel.
+  - UI defaults to dark mode per requirements.
