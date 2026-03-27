@@ -5,7 +5,6 @@ import {
   useGetShareBalance, 
   useGetSharePrice, 
   useGetWalletTransactions,
-  useGetMiningStatus,
   useGetSharePriceHistory,
   useGetShareDemand
 } from "@workspace/api-client-react";
@@ -13,7 +12,7 @@ import { AppLayout } from "@/components/layout/app-layout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { ArrowUpRight, ArrowDownRight, Wallet, TrendingUp, Smartphone, Receipt, Pickaxe, Award, Brain, Activity, Plus } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, Wallet, TrendingUp, Smartphone, Receipt, Zap, Award, Brain, Activity, Plus } from "lucide-react";
 import { format } from "date-fns";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
@@ -22,7 +21,6 @@ export default function Dashboard() {
   const { data: shareBalance } = useGetShareBalance();
   const { data: sharePrice } = useGetSharePrice();
   const { data: txData } = useGetWalletTransactions();
-  const { data: mining } = useGetMiningStatus();
   const { data: demand } = useGetShareDemand();
   
   // Refetch price history every 5 seconds for "live" feel
@@ -30,11 +28,14 @@ export default function Dashboard() {
 
   const totalValue = (wallet?.balance || 0) + (shareBalance?.valueInNaira || 0);
 
-  // Parse chart data
-  const chartData = priceHistory?.history?.map(h => ({
-    time: format(new Date(h.timestamp), 'HH:mm'),
-    price: h.price
-  })) || [
+  // Parse chart data — guard against null/invalid timestamps
+  const chartData = priceHistory?.history?.map(h => {
+    const d = h.timestamp ? new Date(h.timestamp) : null;
+    return {
+      time: d && !isNaN(d.getTime()) ? format(d, 'HH:mm') : '--:--',
+      price: h.price
+    };
+  }).filter(h => h.price != null) || [
     { time: '10:00', price: sharePrice?.currentPrice || 20 },
     { time: '10:05', price: sharePrice?.currentPrice || 20 }
   ];
@@ -95,25 +96,25 @@ export default function Dashboard() {
 
           <Card className="p-6 bg-primary border-none text-white rounded-2xl relative overflow-hidden">
             <div className="absolute top-0 right-0 p-4 opacity-20">
-              <Pickaxe className="w-16 h-16 text-white" />
+              <Zap className="w-16 h-16 text-white" />
             </div>
             <p className="font-semibold flex items-center gap-2 text-white/80">
-              Daily Mining Rate
+              Tx Bonus Rate
             </p>
             <div className="flex items-end gap-2 mt-2">
               <h2 className="text-4xl font-display font-bold">
-                {mining?.dailyRate || 0}
+                1.0%
               </h2>
-              <span className="text-white/80 font-semibold pb-1">AG / day</span>
+              <span className="text-white/80 font-semibold pb-1">per tx</span>
             </div>
             <div className="mt-4 flex justify-between items-center">
               <div>
-                <p className="text-xs text-white/70">Pending</p>
-                <p className="font-bold">{mining?.pendingReward || 0} AG</p>
+                <p className="text-xs text-white/70">Auto-credited</p>
+                <p className="font-bold text-sm">on every spend</p>
               </div>
               <Link href="/earn">
                 <Button size="sm" className="bg-white text-primary hover:bg-white/90 rounded-xl">
-                  {mining?.canClaim ? "Claim Now" : "Mining..."}
+                  Learn More
                 </Button>
               </Link>
             </div>
@@ -258,7 +259,7 @@ export default function Dashboard() {
                     <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-white/5 transition-colors">
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
-                          tx.type === 'fund' || tx.type === 'cashback' || tx.type === 'mining' || tx.type === 'share_buy'
+                          ['fund', 'cashback', 'earn', 'share_buy'].includes(tx.type)
                             ? 'bg-primary/20 text-primary' 
                             : 'bg-white/10 text-white'
                         }`}>
@@ -269,15 +270,15 @@ export default function Dashboard() {
                         </div>
                         <div>
                           <p className="font-medium text-xs text-white/90 truncate max-w-[120px]">{tx.description}</p>
-                          <p className="text-[10px] text-muted-foreground">{format(new Date(tx.createdAt), 'MMM dd, HH:mm')}</p>
+                          <p className="text-[10px] text-muted-foreground">{(() => { const d = tx.createdAt ? new Date(tx.createdAt) : null; return d && !isNaN(d.getTime()) ? format(d, 'MMM dd, HH:mm') : '—'; })()}</p>
                         </div>
                       </div>
                       <div className="text-right">
                         <p className={`font-bold text-xs ${
                           tx.type.includes('share') && tx.description.includes('AG') ? 'text-gold' : 
-                          ['fund', 'cashback', 'mining', 'share_sell'].includes(tx.type) ? 'text-primary' : 'text-white'
+                          ['fund', 'cashback', 'earn', 'share_sell'].includes(tx.type) ? 'text-primary' : 'text-white'
                         }`}>
-                          {['fund', 'cashback', 'mining', 'share_sell'].includes(tx.type) ? '+' : '-'}
+                          {['fund', 'cashback', 'earn', 'share_sell'].includes(tx.type) ? '+' : '-'}
                           {tx.type.includes('share') && tx.description.includes('AG') ? '' : '₦'}
                           {tx.amount.toLocaleString(undefined, { minimumFractionDigits: tx.type.includes('share') ? 2 : 0 })}
                           {tx.type.includes('share') && tx.description.includes('AG') ? ' AG' : ''}
