@@ -16,6 +16,7 @@ import Bills from "./pages/bills";
 import Farms from "./pages/farms";
 import Leaderboard from "./pages/leaderboard";
 import Admin from "./pages/admin";
+import Contact from "./pages/contact";
 
 const queryClient = new QueryClient();
 
@@ -42,6 +43,7 @@ function Router() {
       <Route path="/farms" component={() => <ProtectedRoute component={Farms} />} />
       <Route path="/leaderboard" component={() => <ProtectedRoute component={Leaderboard} />} />
       <Route path="/admin" component={() => <ProtectedRoute component={Admin} />} />
+      <Route path="/contact" component={() => <ProtectedRoute component={Contact} />} />
       
       <Route component={NotFound} />
     </Switch>

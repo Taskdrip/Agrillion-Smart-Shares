@@ -5,8 +5,6 @@ import * as z from "zod";
 import { 
   useGetMiningStatus, 
   useClaimMiningReward,
-  useGetSpinStatus,
-  useDailySpin,
   useGetReferralStats,
   useApplyReferral,
   useUpdateNextOfKin,
@@ -18,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Pickaxe, Gift, Users, Copy, CheckCircle2, HeartHandshake, Shield } from "lucide-react";
+import { Loader2, Pickaxe, Users, Copy, CheckCircle2, HeartHandshake, Shield } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const refSchema = z.object({ code: z.string().min(3) });
@@ -39,11 +37,6 @@ export default function Earn() {
   const { data: mining, refetch: refetchMining } = useGetMiningStatus();
   const claimMining = useClaimMiningReward();
 
-  const { data: spinStatus, refetch: refetchSpin } = useGetSpinStatus();
-  const spinMutation = useDailySpin();
-  const [spinResult, setSpinResult] = useState<any>(null);
-  const [isSpinning, setIsSpinning] = useState(false);
-
   const { data: refStats } = useGetReferralStats();
   const applyRef = useApplyReferral();
   const [copied, setCopied] = useState(false);
@@ -62,21 +55,6 @@ export default function Earn() {
       refetchMining();
     } catch (e: any) {
       toast({ title: "Claim failed", description: e.message, variant: "destructive" });
-    }
-  };
-
-  const onSpin = async () => {
-    setIsSpinning(true);
-    try {
-      const res = await spinMutation.mutateAsync();
-      setTimeout(() => {
-        setSpinResult(res);
-        setIsSpinning(false);
-        refetchSpin();
-      }, 3000);
-    } catch (e: any) {
-      setIsSpinning(false);
-      toast({ title: "Spin failed", description: e.message, variant: "destructive" });
     }
   };
 
@@ -131,9 +109,6 @@ export default function Earn() {
             <TabsTrigger value="mining" className="flex-1 rounded-xl data-[state=active]:bg-card data-[state=active]:text-primary py-3">
               <Pickaxe className="w-4 h-4 mr-2" /> Mining
             </TabsTrigger>
-            <TabsTrigger value="spin" className="flex-1 rounded-xl data-[state=active]:bg-card data-[state=active]:text-accent py-3">
-              <Gift className="w-4 h-4 mr-2" /> Spin
-            </TabsTrigger>
             <TabsTrigger value="refer" className="flex-1 rounded-xl data-[state=active]:bg-card data-[state=active]:text-white py-3">
               <Users className="w-4 h-4 mr-2" /> Refer
             </TabsTrigger>
@@ -184,58 +159,6 @@ export default function Earn() {
             </Card>
           </TabsContent>
 
-          {/* SPIN TAB */}
-          <TabsContent value="spin">
-            <Card className="p-8 bg-card border-accent/20 rounded-3xl text-center relative overflow-hidden shadow-[0_0_40px_rgba(212,175,55,0.1)]">
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-accent/10 via-transparent to-transparent" />
-              
-              <div className="relative z-10 max-w-md mx-auto">
-                <h2 className="text-3xl font-display font-bold text-gold mb-2">Fortune Wheel</h2>
-                <p className="text-muted-foreground mb-10 text-sm">Spin once every 24h to win free AG Shares, Naira, or Cashback boosts.</p>
-                
-                <div className="relative w-72 h-72 mx-auto mb-10">
-                  <motion.div 
-                    animate={isSpinning ? { rotate: 360 * 8 } : { rotate: 0 }}
-                    transition={isSpinning ? { duration: 3, ease: "circOut" } : { duration: 0 }}
-                    className="w-full h-full rounded-full border-[12px] border-black shadow-[0_0_50px_rgba(212,175,55,0.4)] relative overflow-hidden flex items-center justify-center bg-card"
-                  >
-                    {/* Wheel Sections Mockup */}
-                    <div className="absolute inset-0 bg-[conic-gradient(from_0deg,hsl(var(--accent)/0.2)_0deg_90deg,transparent_90deg_180deg,hsl(var(--accent)/0.2)_180deg_270deg,transparent_270deg_360deg)]"></div>
-                    <img src="/logo.png" alt="Logo" className="w-20 h-20 z-10" onError={(e) => (e.currentTarget.style.display = 'none')} />
-                  </motion.div>
-                  {/* Pointer */}
-                  <div className="absolute -top-4 left-1/2 -translate-x-1/2 w-8 h-8 bg-gold rotate-45 border-4 border-black z-20"></div>
-                </div>
-
-                <AnimatePresence>
-                  {spinResult && !isSpinning && (
-                    <motion.div 
-                      initial={{ scale: 0.8, opacity: 0, y: 20 }} 
-                      animate={{ scale: 1, opacity: 1, y: 0 }} 
-                      className="mb-6 p-4 bg-accent/10 text-gold rounded-2xl border border-accent/30 shadow-lg"
-                    >
-                      <p className="text-xs uppercase tracking-widest text-white/70 mb-1">You Won</p>
-                      <p className="font-display font-bold text-2xl">{spinResult.prize}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-
-                <Button 
-                  size="lg" 
-                  className="w-full h-16 rounded-2xl text-lg font-bold bg-accent text-black hover:bg-accent/90 shadow-[0_0_20px_rgba(212,175,55,0.4)]"
-                  disabled={!spinStatus?.canSpin || isSpinning}
-                  onClick={onSpin}
-                >
-                  {isSpinning ? "Spinning..." : "Spin Now"}
-                </Button>
-                <div className="flex justify-center gap-6 text-xs font-semibold text-muted-foreground mt-6">
-                  <span className="bg-black px-3 py-1.5 rounded-lg border border-white/5">Streak: <span className="text-gold">{spinStatus?.streak || 0}</span></span>
-                  <span className="bg-black px-3 py-1.5 rounded-lg border border-white/5">Total: <span className="text-white">{spinStatus?.totalSpins || 0}</span></span>
-                </div>
-              </div>
-            </Card>
-          </TabsContent>
-
           {/* REFERRAL TAB */}
           <TabsContent value="refer">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -262,7 +185,7 @@ export default function Earn() {
                     <p className="text-xs text-muted-foreground mt-1 font-semibold uppercase tracking-wider">Referrals</p>
                   </div>
                   <div className="bg-primary/10 p-5 rounded-2xl border border-primary/20 relative overflow-hidden">
-                    <div className="absolute top-0 right-0 p-2 opacity-10"><Gift className="w-10 h-10 text-primary" /></div>
+                    <div className="absolute top-0 right-0 p-2 opacity-10"><Shield className="w-10 h-10 text-primary" /></div>
                     <p className="text-3xl font-display font-bold text-gold">{refStats?.totalSharesEarned || 0}</p>
                     <p className="text-xs text-primary mt-1 font-semibold uppercase tracking-wider">Earned AG</p>
                   </div>

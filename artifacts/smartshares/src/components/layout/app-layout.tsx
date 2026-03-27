@@ -14,7 +14,8 @@ import {
   LogOut,
   Menu,
   X,
-  Trophy
+  Trophy,
+  MessageCircle
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -36,6 +37,7 @@ export function AppLayout({ children }: AppLayoutProps) {
     { href: "/earn", label: "Earn Rewards", icon: Gift },
     { href: "/farms", label: "Agriculture", icon: Sprout },
     { href: "/leaderboard", label: "Leaderboard", icon: Trophy },
+    { href: "/contact", label: "Contact Us", icon: MessageCircle },
     ...(user?.isAdmin ? [{ href: "/admin", label: "Admin Panel", icon: Settings }] : []),
   ];
 
