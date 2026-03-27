@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { walletsTable, transactionsTable, shareBalancesTable, globalShareStateTable, shareTransactionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth, type AuthRequest } from "../lib/auth.js";
-import { getSharePrice, DISCOUNT_RATE, CASHBACK_RATE, DAILY_LIMIT } from "../lib/shares.js";
+import { getSharePrice, getTransactionBonusRate, DISCOUNT_RATE, CASHBACK_RATE, DAILY_LIMIT } from "../lib/shares.js";
 
 const router = Router();
 
@@ -55,8 +55,9 @@ async function processBillPayment(userId: number, amount: number, type: string, 
       sharePrice: String(sharePrice),
     });
   }
+  const newTotalSold = totalSold + sharesEarned;
   await db.update(globalShareStateTable).set({
-    totalSold: String(totalSold + sharesEarned),
+    totalSold: String(newTotalSold),
   }).where(eq(globalShareStateTable.id, globalState.id));
   await db.insert(transactionsTable).values({
     userId,
@@ -65,7 +66,29 @@ async function processBillPayment(userId: number, amount: number, type: string, 
     description,
     status: "success",
   });
-  return { success: true, message: `${description} successful!`, discount, cashback, sharesEarned };
+  // Transaction bonus — auto-award extra AG shares based on scarcity index
+  const bonusRate = getTransactionBonusRate(newTotalSold);
+  const bonusNaira = amount * bonusRate;
+  const bonusShares = bonusRate > 0 ? bonusNaira / sharePrice : 0;
+  if (bonusShares > 0) {
+    const latestBalance = await db.select().from(shareBalancesTable).where(eq(shareBalancesTable.userId, userId)).limit(1);
+    if (latestBalance.length > 0) {
+      await db.update(shareBalancesTable).set({
+        shares: String(parseFloat(latestBalance[0].shares as string) + bonusShares),
+        totalEarned: String(parseFloat(latestBalance[0].totalEarned as string) + bonusShares),
+      }).where(eq(shareBalancesTable.userId, userId));
+      await db.update(globalShareStateTable).set({ totalSold: String(newTotalSold + bonusShares) })
+        .where(eq(globalShareStateTable.id, globalState.id));
+      await db.insert(shareTransactionsTable).values({
+        userId,
+        type: "earn",
+        shares: String(bonusShares),
+        nairaAmount: String(bonusNaira),
+        sharePrice: String(sharePrice),
+      });
+    }
+  }
+  return { success: true, message: `${description} successful!`, discount, cashback, sharesEarned, bonusShares, bonusRate };
 }
 
 router.post("/electricity", requireAuth, async (req: AuthRequest, res) => {

@@ -99,12 +99,10 @@ export function getPhasePrices(): Array<{ phase: number; price: number }> {
   }));
 }
 
-export function getMiningRate(remainingSupply: number): number {
-  if (remainingSupply > 400_000_000) return 0.05;
-  if (remainingSupply > 300_000_000) return 0.025;
-  if (remainingSupply > 200_000_000) return 0.015;
-  if (remainingSupply > 100_000_000) return 0.01;
-  return 0;
+// Transaction bonus rate: starts at 1% of tx value, decreases linearly to 0 at 500M sold
+export function getTransactionBonusRate(totalSold: number): number {
+  const scarcityFactor = Math.max(0, 1 - totalSold / PUBLIC_SUPPLY);
+  return Math.round(0.01 * scarcityFactor * 10000) / 10000; // 0–1%, 4 decimal precision
 }
 
 // ============================================================

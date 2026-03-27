@@ -16,7 +16,7 @@ import {
   getSharesUntilNextPhase,
   getPhase,
   getPhasePrices,
-  getMiningRate,
+  getTransactionBonusRate,
   calculateDemandMultiplier,
   PLATFORM_FEE,
   TOTAL_SUPPLY,
@@ -267,17 +267,42 @@ router.post("/buy", requireAuth, async (req: AuthRequest, res) => {
       description: `Converted ₦${Number(amount).toLocaleString()} to ${sharesAmount.toFixed(4)} AG Shares`,
       status: "success",
     });
+    // Transaction bonus — auto-award extra AG shares based on scarcity index
+    const bonusRate = getTransactionBonusRate(newTotalSold);
+    const bonusNaira = amount * bonusRate;
+    const bonusShares = bonusRate > 0 ? bonusNaira / price : 0;
+    if (bonusShares > 0) {
+      const latestBalance = await db.select().from(shareBalancesTable).where(eq(shareBalancesTable.userId, req.userId!)).limit(1);
+      if (latestBalance.length > 0) {
+        await db.update(shareBalancesTable).set({
+          shares: String(parseFloat(latestBalance[0].shares as string) + bonusShares),
+          totalEarned: String(parseFloat(latestBalance[0].totalEarned as string) + bonusShares),
+        }).where(eq(shareBalancesTable.userId, req.userId!));
+      }
+      await db.update(globalShareStateTable).set({ totalSold: String(newTotalSold + bonusShares) })
+        .where(eq(globalShareStateTable.id, globalState.id));
+      await db.insert(shareTransactionsTable).values({
+        userId: req.userId!,
+        type: "earn",
+        shares: String(bonusShares),
+        nairaAmount: String(bonusNaira),
+        sharePrice: String(price),
+      });
+    }
     // Record price snapshot after buy
     const newMetrics = await getDemandMetrics();
     const newMultiplier = calculateDemandMultiplier(newMetrics.txVelocity, newMetrics.volume24h, newMetrics.uniqueBuyers);
     await recordPriceSnapshot(newTotalSold, newMultiplier, newMetrics.txVelocity, newMetrics.volume24h);
+    const finalShareBalance = newShareBalance + bonusShares;
     res.json({
       success: true,
       sharesAmount,
+      bonusShares,
+      bonusRate,
       nairaAmount: amount,
       sharePrice: price,
       fee,
-      newShareBalance,
+      newShareBalance: finalShareBalance,
       newWalletBalance: balance - amount,
     });
   } catch (err: any) {
@@ -375,103 +400,6 @@ router.get("/history", requireAuth, async (req: AuthRequest, res) => {
       createdAt: h.createdAt,
     })),
   });
-});
-
-router.get("/mining/status", requireAuth, async (req: AuthRequest, res) => {
-  const balances = await db
-    .select()
-    .from(shareBalancesTable)
-    .where(eq(shareBalancesTable.userId, req.userId!))
-    .limit(1);
-  const globalState = await getGlobalState();
-  const totalSold = parseFloat(globalState.totalSold as string);
-  const remainingSupply = TOTAL_SUPPLY - totalSold;
-  const dailyRate = getMiningRate(remainingSupply);
-  let canClaim = true;
-  let lastClaimedAt: Date | null = null;
-  if (balances.length > 0 && balances[0].lastMiningClaimedAt) {
-    lastClaimedAt = new Date(balances[0].lastMiningClaimedAt as Date);
-    const now = new Date();
-    const hoursSince = (now.getTime() - lastClaimedAt.getTime()) / (1000 * 60 * 60);
-    canClaim = hoursSince >= 24;
-  }
-  res.json({
-    dailyRate,
-    remainingSupply,
-    totalMined: balances.length > 0 ? parseFloat(balances[0].miningRewardsEarned as string) : 0,
-    lastClaimedAt,
-    pendingReward: canClaim ? dailyRate : 0,
-    canClaim,
-  });
-});
-
-router.post("/mining/claim", requireAuth, async (req: AuthRequest, res) => {
-  try {
-    const balances = await db
-      .select()
-      .from(shareBalancesTable)
-      .where(eq(shareBalancesTable.userId, req.userId!))
-      .limit(1);
-    const globalState = await getGlobalState();
-    const totalSold = parseFloat(globalState.totalSold as string);
-    const remainingSupply = TOTAL_SUPPLY - totalSold;
-    const dailyRate = getMiningRate(remainingSupply);
-    if (dailyRate === 0) {
-      res.status(400).json({ error: "Mining has stopped - supply exhausted" });
-      return;
-    }
-    if (balances.length > 0 && balances[0].lastMiningClaimedAt) {
-      const lastClaimed = new Date(balances[0].lastMiningClaimedAt as Date);
-      const hoursSince = (new Date().getTime() - lastClaimed.getTime()) / (1000 * 60 * 60);
-      if (hoursSince < 24) {
-        const nextClaimAt = new Date(lastClaimed.getTime() + 24 * 60 * 60 * 1000);
-        res.status(400).json({ error: "You can only claim once every 24 hours", nextClaimAt });
-        return;
-      }
-    }
-    const now = new Date();
-    if (balances.length > 0) {
-      const current = parseFloat(balances[0].shares as string);
-      const miningEarned = parseFloat(balances[0].miningRewardsEarned as string);
-      const total = parseFloat(balances[0].totalEarned as string);
-      await db
-        .update(shareBalancesTable)
-        .set({
-          shares: String(current + dailyRate),
-          miningRewardsEarned: String(miningEarned + dailyRate),
-          totalEarned: String(total + dailyRate),
-          lastMiningClaimedAt: now,
-        })
-        .where(eq(shareBalancesTable.userId, req.userId!));
-    } else {
-      await db.insert(shareBalancesTable).values({
-        userId: req.userId!,
-        shares: String(dailyRate),
-        miningRewardsEarned: String(dailyRate),
-        totalEarned: String(dailyRate),
-        lastMiningClaimedAt: now,
-      });
-    }
-    await db.insert(shareTransactionsTable).values({
-      userId: req.userId!,
-      type: "mining",
-      shares: String(dailyRate),
-      nairaAmount: "0",
-      sharePrice: String(getSharePrice(totalSold)),
-    });
-    const nextClaimAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
-    const newBalance =
-      balances.length > 0 ? parseFloat(balances[0].shares as string) + dailyRate : dailyRate;
-    res.json({
-      success: true,
-      reward: dailyRate,
-      newShareBalance: newBalance,
-      nextClaimAt,
-    });
-  } catch (err: any) {
-    req.log.error({ err }, "Claim mining failed");
-    res.status(500).json({ error: "Failed to claim mining reward" });
-  }
 });
 
 export default router;

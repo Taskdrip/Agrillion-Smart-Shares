@@ -3,8 +3,6 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { 
-  useGetMiningStatus, 
-  useClaimMiningReward,
   useGetReferralStats,
   useApplyReferral,
   useUpdateNextOfKin,
@@ -16,8 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Pickaxe, Users, Copy, CheckCircle2, HeartHandshake, Shield } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Loader2, Users, Copy, CheckCircle2, HeartHandshake, Shield, Zap } from "lucide-react";
 
 const refSchema = z.object({ code: z.string().min(3) });
 
@@ -31,11 +28,16 @@ const transferNokSchema = z.object({
   shares: z.coerce.number().min(0.0001, "Must transfer at least 0.0001 shares")
 });
 
+const BONUS_TIERS = [
+  { phase: "Phase 1–10", sold: "0–100M", rate: "~1.0%", status: "active" },
+  { phase: "Phase 11–20", sold: "100–200M", rate: "~0.8%", status: "upcoming" },
+  { phase: "Phase 21–30", sold: "200–300M", rate: "~0.6%", status: "upcoming" },
+  { phase: "Phase 31–40", sold: "300–400M", rate: "~0.4%", status: "upcoming" },
+  { phase: "Phase 41–50", sold: "400–500M", rate: "~0.2%", status: "upcoming" },
+];
+
 export default function Earn() {
   const { toast } = useToast();
-  
-  const { data: mining, refetch: refetchMining } = useGetMiningStatus();
-  const claimMining = useClaimMiningReward();
 
   const { data: refStats } = useGetReferralStats();
   const applyRef = useApplyReferral();
@@ -47,16 +49,6 @@ export default function Earn() {
   const refForm = useForm({ resolver: zodResolver(refSchema), defaultValues: { code: "" } });
   const nokForm = useForm({ resolver: zodResolver(nokSchema) });
   const transferNokForm = useForm({ resolver: zodResolver(transferNokSchema) });
-
-  const onClaimMining = async () => {
-    try {
-      const res = await claimMining.mutateAsync();
-      toast({ title: "Rewards Claimed!", description: `Added ${res.reward} AG to your balance.` });
-      refetchMining();
-    } catch (e: any) {
-      toast({ title: "Claim failed", description: e.message, variant: "destructive" });
-    }
-  };
 
   const onApplyRef = async (data: any) => {
     try {
@@ -101,14 +93,46 @@ export default function Earn() {
       <div className="space-y-6 pb-24 md:pb-0">
         <header>
           <h1 className="text-3xl md:text-4xl font-display font-bold text-white">Wealth Programs</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Mine shares, refer friends, and secure your legacy.</p>
+          <p className="text-muted-foreground mt-1 text-sm">Earn bonus shares on every transaction, refer friends, and secure your legacy.</p>
         </header>
 
-        <Tabs defaultValue="mining" className="w-full">
-          <TabsList className="w-full max-w-2xl bg-black/50 p-1.5 rounded-2xl border border-white/5 mb-6 h-auto flex flex-wrap gap-2 md:gap-0">
-            <TabsTrigger value="mining" className="flex-1 rounded-xl data-[state=active]:bg-card data-[state=active]:text-primary py-3">
-              <Pickaxe className="w-4 h-4 mr-2" /> Mining
-            </TabsTrigger>
+        {/* Transaction Bonus Info Banner */}
+        <Card className="p-5 bg-gradient-to-br from-primary/20 via-card to-card border-primary/30 rounded-3xl shadow-[0_0_30px_rgba(0,135,81,0.1)]">
+          <div className="flex items-start gap-4">
+            <div className="w-12 h-12 bg-primary/20 rounded-2xl flex items-center justify-center shrink-0 border border-primary/30">
+              <Zap className="w-6 h-6 text-primary" />
+            </div>
+            <div className="flex-1">
+              <h2 className="text-lg font-display font-bold text-white mb-1">Auto Transaction Bonus</h2>
+              <p className="text-sm text-muted-foreground mb-4">
+                Every time you buy airtime, data, pay bills, or purchase AG Shares, you automatically earn bonus AG Shares credited instantly to your wallet. The bonus rate decreases as more shares are sold — early participants earn more.
+              </p>
+              <div className="grid grid-cols-2 md:grid-cols-5 gap-2">
+                {BONUS_TIERS.map((tier) => (
+                  <div
+                    key={tier.phase}
+                    className={`p-3 rounded-2xl border text-center ${
+                      tier.status === "active"
+                        ? "bg-primary/20 border-primary/40"
+                        : "bg-black/30 border-white/5"
+                    }`}
+                  >
+                    <p className={`text-xs font-semibold uppercase tracking-wide mb-1 ${tier.status === "active" ? "text-primary" : "text-muted-foreground"}`}>
+                      {tier.phase}
+                    </p>
+                    <p className={`text-lg font-display font-bold ${tier.status === "active" ? "text-gold" : "text-white/40"}`}>
+                      {tier.rate}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground mt-0.5">{tier.sold} sold</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        <Tabs defaultValue="refer" className="w-full">
+          <TabsList className="w-full max-w-md bg-black/50 p-1.5 rounded-2xl border border-white/5 mb-6 h-auto flex gap-2">
             <TabsTrigger value="refer" className="flex-1 rounded-xl data-[state=active]:bg-card data-[state=active]:text-white py-3">
               <Users className="w-4 h-4 mr-2" /> Refer
             </TabsTrigger>
@@ -116,48 +140,6 @@ export default function Earn() {
               <HeartHandshake className="w-4 h-4 mr-2" /> Legacy
             </TabsTrigger>
           </TabsList>
-
-          {/* MINING TAB */}
-          <TabsContent value="mining">
-            <Card className="p-8 bg-card border-primary/20 rounded-3xl text-center relative overflow-hidden shadow-[0_0_40px_rgba(0,135,81,0.1)]">
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-primary/20 via-transparent to-transparent opacity-50" />
-              
-              <div className="relative z-10 max-w-md mx-auto">
-                <div className="w-24 h-24 bg-black border border-primary/30 rounded-full flex items-center justify-center mx-auto mb-6 shadow-[0_0_20px_rgba(0,135,81,0.3)] relative">
-                  <Pickaxe className="w-12 h-12 text-primary" />
-                  <div className="absolute inset-0 rounded-full border border-primary pulse-dot"></div>
-                </div>
-                
-                <h2 className="text-3xl font-display font-bold mb-2 text-white">Cloud Mining Active</h2>
-                <p className="text-muted-foreground mb-8 text-sm">
-                  You are currently mining at <span className="text-primary font-bold">{mining?.dailyRate || 0} AG/day</span>. 
-                  Keep your engine running.
-                </p>
-                
-                <div className="bg-black/60 p-6 rounded-3xl border border-white/5 mb-8 shadow-inner">
-                  <p className="text-xs text-muted-foreground uppercase tracking-widest font-semibold mb-2">Mined Balance</p>
-                  <p className="text-5xl font-display font-bold text-gold">
-                    {mining?.pendingReward?.toFixed(4) || "0.0000"} <span className="text-xl text-white/50">AG</span>
-                  </p>
-                </div>
-
-                <Button 
-                  size="lg" 
-                  className="w-full h-16 rounded-2xl text-lg font-bold bg-primary hover:bg-primary/90 text-white shadow-[0_0_20px_rgba(0,135,81,0.4)] transition-all"
-                  disabled={!mining?.canClaim || claimMining.isPending}
-                  onClick={onClaimMining}
-                >
-                  {claimMining.isPending ? <Loader2 className="animate-spin" /> : "Claim to Wallet"}
-                </Button>
-                
-                {!mining?.canClaim && (
-                  <p className="text-xs text-primary mt-4 font-semibold">
-                    Mining in progress... Come back later to claim.
-                  </p>
-                )}
-              </div>
-            </Card>
-          </TabsContent>
 
           {/* REFERRAL TAB */}
           <TabsContent value="refer">
