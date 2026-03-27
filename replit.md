@@ -1,10 +1,13 @@
-# SmartShares AG
+# AG Smart Shares
 
 ## Overview
 
-Full-stack fintech super app MVP by Agrillion Global / Agricshare Ventures.
+Full-stack fintech super app by **Agrillion Global LLC** (Agricshare Ventures).
 
-**Tagline:** Turn Airtime and Data Discounts into Agriculture Share Ownership
+**Brand:** AG Smart Shares  
+**Tagline:** "Turn daily spending habit to Wealth"  
+**Colors:** Green #008751, Black #000000, Gold #D4AF37, White #FFFFFF  
+**Style:** Dark trading app (Opay + Binance inspired)
 
 ## Stack
 
@@ -28,128 +31,129 @@ artifacts-monorepo/
 │   ├── api-server/         # Express API server (port auto-assigned)
 │   └── smartshares/        # React + Vite frontend (preview at /)
 ├── lib/
-│   ├── api-spec/           # OpenAPI spec + Orval codegen config
-│   ├── api-client-react/   # Generated React Query hooks
-│   ├── api-zod/            # Generated Zod schemas from OpenAPI
-│   └── db/                 # Drizzle ORM schema + DB connection
-├── scripts/                # Utility scripts
-└── attached_assets/        # SmartShares AG logo
+│   ├── db/                 # Drizzle schema + migrations
+│   ├── api-spec/           # OpenAPI 3.0 spec + codegen config
+│   └── api-client-react/   # Generated React Query hooks
 ```
 
-## Brand Colors
+## Key Features
 
-- Green: `#0B8F3C` (primary)
-- White: `#FFFFFF`
-- Black: `#121212` (dark bg)
-- Gold: `#D4AF37` (financial numbers)
+### 50-Phase Scarcity Pricing Engine
+- 500M public supply split into 50 phases × 10M shares each
+- Phase 1: ₦1/share → Phase 50: ₦20,000/share
+- Total supply: 1,000,000,000 (1 billion) shares
+- See `artifacts/api-server/src/lib/shares.ts`
 
-## Features
+### AI Demand Auto-Boost Engine
+- Dynamic price multiplier based on transaction velocity, 24h volume, unique buyers
+- Boost cap: +45% above base price
+- Recalculated on every price request
+- Endpoint: `GET /api/shares/demand`
 
-### Authentication
-- Email or phone number login/register
-- JWT tokens, 7-day expiry
-- Referral code on registration
+### VTU (Airtime & Data)
+- 3-10% discount converted to AG Shares automatically
+- Amount-based discount tiers: <₦500=3%, ₦500=5%, ₦1k=6%, ₦2k=8%, ₦5k+=10%
+- Daily limit: ₦1,000,000 per user
 
-### Wallet System
-- Fund, withdraw, transfer
-- ₦1,000,000 daily spending limit
-- Cashback tracking
+### Share Features
+- Buy/Sell AG Shares from wallet (5% platform fee)
+- Daily mining rewards (rate decreases as supply depletes)
+- Fortune Wheel spin rewards
+- Referral rewards (5 referrals = 0.1 AG bonus)
 
-### Telecom (VTU)
-- MTN, Airtel, GLO, 9mobile airtime & data
-- 1% discount → converted to AG Shares
-- 0.5% cashback
-- Pay with AG Shares option
+### Next of Kin (Legacy)
+- Set NOK name, phone, relationship
+- Transfer shares to NOK
+- DB: `nok_name`, `nok_phone`, `nok_relationship` columns on users table
 
-### AG Share Engine
-- Total Supply: 1,000,000,000 shares
-- Scarcity pricing tiers (₦1 → ₦1,000)
-- 5% platform fee on conversions
-- Uses "conversion" terminology
+### Price History
+- Every buy transaction records a price snapshot
+- Chart displayed on dashboard (refetched every 5s)
+- Endpoint: `GET /api/shares/price-history`
 
-### Mining System
-- Daily claimable rewards based on remaining supply
-- 24-hour cooldown
+### Other Features
+- Bill payments (electricity, TV subscriptions)
+- Agriculture investments (6 Agrillion farms across Nigeria)
+- Leaderboard
+- Liquidity pool
+- Admin panel
+- Flutterwave payments (mocked when keys absent)
 
-### Referral System
-- Unique referral codes
-- 5 referrals = 0.1 AG reward
+## API Routes
 
-### Daily Spin Wheel
-- Prizes: naira, shares, cashback
-- 24-hour cooldown
-- Streak tracking
+- `POST /api/auth/register` - Register (email or phone)
+- `POST /api/auth/login` - Login
+- `GET /api/auth/profile` - Get profile (auth required)
+- `PUT /api/user/next-of-kin` - Update NOK (auth required)
+- `POST /api/user/transfer-shares` - Transfer to NOK (auth required)
+- `GET /api/shares/price` - Current price + demand metrics
+- `GET /api/shares/phases` - All 50 phase prices
+- `GET /api/shares/price-history` - Price chart data
+- `GET /api/shares/demand` - AI demand engine metrics
+- `POST /api/shares/buy` - Buy shares from wallet
+- `POST /api/shares/sell` - Sell shares to wallet
+- `GET /api/shares/mining/status` - Mining status
+- `POST /api/shares/mining/claim` - Claim daily mining reward
+- `GET /api/wallet` - Wallet balance
+- `POST /api/wallet/fund` - Fund wallet
+- `POST /api/wallet/withdraw` - Withdraw
+- `POST /api/wallet/transfer` - Transfer to another user
+- `POST /api/vtu/airtime` - Buy airtime
+- `POST /api/vtu/data` - Buy data bundle
+- `GET /api/vtu/data-plans` - Get data plans by network
+- `POST /api/bills/electricity` - Pay electricity
+- `POST /api/bills/tv` - Pay TV subscription
+- `GET /api/referral/stats` - Referral stats
+- `POST /api/referral/apply` - Apply referral code
+- `GET /api/farms` - List farms
+- `POST /api/spin/daily` - Daily spin wheel
+- `GET /api/leaderboard` - Top shareholders
+- `GET /api/admin/stats` - Platform stats (admin only)
+- `GET /api/admin/users` - All users (admin only)
 
-### Bill Payments
-- Electricity (multiple DISCOs)
-- TV (DStv, GOtv, StarTimes)
-- Discount + cashback + shares on all payments
+## Database Schema
 
-### Agriculture Portfolio
-- Agricshare Ventures farm cards
-- 6 seeded farms across Nigeria
+- `users` — id, name, email, phone, passwordHash, referralCode, referredBy, isAdmin, nokName, nokPhone, nokRelationship
+- `wallets` — id, userId, balance, cashback, dailySpent
+- `transactions` — id, userId, type, amount, description, status
+- `share_balances` — id, userId, shares, miningRewardsEarned, totalEarned, lastMiningClaimedAt
+- `share_transactions` — id, userId, type, shares, nairaAmount, sharePrice
+- `global_share_state` — id, totalSold, shareDemand
+- `price_history` — id, price, demandMultiplier, totalSold, phase, txVelocity, volume24h, recordedAt
+- `referrals` — id, referrerId, referredId, status
+- `farms` — id, name, location, description, pricePerUnit, totalUnits, availableUnits
+- `spins` — id, userId, reward, createdAt
 
-### Admin Panel
-- User management table
-- Platform stats dashboard
-- Only visible to admin users
+## Constants
 
-### Liquidity Pool
-- Users can contribute naira
-- Shows pool balance, demand, stability
+- `TOTAL_SUPPLY = 1,000,000,000`
+- `PUBLIC_SUPPLY = 500,000,000`
+- `PHASE_SIZE = 10,000,000`
+- `TOTAL_PHASES = 50`
+- `PLATFORM_FEE = 0.05` (5%)
+- `DAILY_LIMIT = 1,000,000` (₦1M)
+- `REFERRAL_THRESHOLD = 5`
+- `REFERRAL_REWARD = 0.1 AG shares`
 
-## Database Tables
+## Pages (Frontend)
 
-- `users` - User accounts
-- `wallets` - Wallet balances
-- `transactions` - Transaction history
-- `share_balances` - AG Share balances per user
-- `share_transactions` - Share conversion history
-- `global_share_state` - Platform-wide share tracking
-- `referrals` - Referral relationships
-- `farms` - Agricshare Ventures farms
-- `spins` - Spin wheel history
+- `/` or `/login` — Login page
+- `/register` — Registration with mock OTP
+- `/dashboard` — Trading dashboard with live price chart, AI demand card, quick actions
+- `/shares` — 50-phase scarcity grid + conversion form
+- `/wallet` — Wallet management
+- `/telecom` — Airtime & Data (3-10% discount → AG Shares)
+- `/bills` — Bill payments
+- `/earn` — Mining, Fortune Wheel, Referral, Next of Kin (Legacy tab)
+- `/farms` — Agriculture investments
+- `/leaderboard` — Top shareholders
+- `/admin` — Admin panel
 
-## API Integrations
+## Important Notes
 
-### Flutterwave (Payments)
-- Mock mode when keys not set
-- Webhook endpoint: `POST /api/payments/flutterwave/webhook`
-
-### VTU (Airtime/Data)
-- Mock mode (simulated successful transactions)
-- Extend with real VTU provider credentials
-
-## Environment Variables Required
-
-- `DATABASE_URL` - Auto-provisioned by Replit
-- `JWT_SECRET` - Set for security (defaults to dev secret)
-- `FLW_PUBLIC_KEY` - Flutterwave public key
-- `FLW_SECRET_KEY` - Flutterwave secret key
-- `FLW_ENCRYPTION_KEY` - Flutterwave encryption key
-- `VTU_API_KEY` - VTU provider API key
-- `VTU_SECRET_KEY` - VTU provider secret
-- `VTU_BASE_URL` - VTU provider base URL
-
-## API Codegen
-
-After changing `lib/api-spec/openapi.yaml`, run:
-```bash
-pnpm --filter @workspace/api-spec run codegen
-```
-
-## Development Commands
-
-```bash
-# Start frontend
-pnpm --filter @workspace/smartshares run dev
-
-# Start API server
-pnpm --filter @workspace/api-server run dev
-
-# Push DB schema
-pnpm --filter @workspace/db run push
-
-# Run codegen
-pnpm --filter @workspace/api-spec run codegen
-```
+- JWT stored in localStorage, passed as `Authorization: Bearer <token>`
+- All hooks from `@workspace/api-client-react` (generated by Orval)
+- Admin hooks: `useAdminGetStats`, `useAdminGetUsers`
+- After schema changes: run `pnpm --filter @workspace/db run push`
+- After OpenAPI changes: run `pnpm --filter @workspace/api-spec run codegen`
+- Logo at `/logo.png` — gold AG crest on dark green background

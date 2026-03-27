@@ -634,6 +634,93 @@ paths:
               schema:
                 $ref: "#/components/schemas/AdminStats"
 
+  /shares/phases:
+    get:
+      operationId: getSharePhases
+      tags: [shares]
+      summary: Get all 50 price phases
+      responses:
+        "200":
+          description: Phase list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhasePriceList"
+
+  /shares/price-history:
+    get:
+      operationId: getSharePriceHistory
+      tags: [shares]
+      summary: Get share price history
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Price history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceHistoryList"
+
+  /shares/demand:
+    get:
+      operationId: getShareDemand
+      tags: [shares]
+      summary: Get AI demand engine metrics
+      responses:
+        "200":
+          description: Demand metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DemandMetrics"
+
+  /user/next-of-kin:
+    put:
+      operationId: updateNextOfKin
+      tags: [auth]
+      summary: Update next of kin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NextOfKinRequest"
+      responses:
+        "200":
+          description: Next of kin updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /user/transfer-shares:
+    post:
+      operationId: transferSharesToNok
+      tags: [auth]
+      summary: Transfer shares to next of kin
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NokShareTransferRequest"
+      responses:
+        "200":
+          description: Shares transferred
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1460,3 +1547,88 @@ components:
         - totalAirtimeSold
         - totalDataSold
         - totalBillsPaid
+
+    PhasePriceList:
+      type: object
+      properties:
+        phases:
+          type: array
+          items:
+            type: object
+            properties:
+              phase:
+                type: integer
+              price:
+                type: number
+              sharesStart:
+                type: number
+              sharesEnd:
+                type: number
+            required: [phase, price, sharesStart, sharesEnd]
+        currentPhase:
+          type: integer
+        currentPrice:
+          type: number
+        totalSold:
+          type: number
+      required: [phases, currentPhase, currentPrice, totalSold]
+
+    PriceHistoryList:
+      type: object
+      properties:
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              price:
+                type: number
+              demandMultiplier:
+                type: number
+              totalSold:
+                type: number
+              phase:
+                type: integer
+              recordedAt:
+                type: string
+                format: date-time
+            required: [price, demandMultiplier, totalSold, phase, recordedAt]
+      required: [history]
+
+    DemandMetrics:
+      type: object
+      properties:
+        demandMultiplier:
+          type: number
+        txVelocity:
+          type: number
+        volume24h:
+          type: number
+        uniqueBuyers:
+          type: integer
+        boostedPrice:
+          type: number
+        basePrice:
+          type: number
+        priceBoostPercentage:
+          type: number
+      required: [demandMultiplier, txVelocity, volume24h, uniqueBuyers, boostedPrice, basePrice, priceBoostPercentage]
+
+    NextOfKinRequest:
+      type: object
+      properties:
+        nokName:
+          type: string
+        nokPhone:
+          type: string
+        nokRelationship:
+          type: string
+      required: [nokName, nokPhone, nokRelationship]
+
+    NokShareTransferRequest:
+      type: object
+      properties:
+        sharesAmount:
+          type: number
+          minimum: 0.001
+      required: [sharesAmount]

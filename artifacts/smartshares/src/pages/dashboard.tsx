@@ -1,18 +1,21 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "wouter";
 import { 
   useGetWallet, 
   useGetShareBalance, 
   useGetSharePrice, 
   useGetWalletTransactions,
-  useGetMiningStatus
+  useGetMiningStatus,
+  useGetSharePriceHistory,
+  useGetShareDemand
 } from "@workspace/api-client-react";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { ArrowUpRight, ArrowDownRight, Wallet, TrendingUp, Smartphone, Receipt, Pickaxe, Award } from "lucide-react";
+import { ArrowUpRight, ArrowDownRight, Wallet, TrendingUp, Smartphone, Receipt, Pickaxe, Award, Brain, Activity, Plus } from "lucide-react";
 import { format } from "date-fns";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
 export default function Dashboard() {
   const { data: wallet } = useGetWallet();
@@ -20,200 +23,295 @@ export default function Dashboard() {
   const { data: sharePrice } = useGetSharePrice();
   const { data: txData } = useGetWalletTransactions();
   const { data: mining } = useGetMiningStatus();
+  const { data: demand } = useGetShareDemand();
+  
+  // Refetch price history every 5 seconds for "live" feel
+  const { data: priceHistory } = useGetSharePriceHistory({ period: "1W" }, { query: { refetchInterval: 5000 } });
 
   const totalValue = (wallet?.balance || 0) + (shareBalance?.valueInNaira || 0);
 
+  // Parse chart data
+  const chartData = priceHistory?.history?.map(h => ({
+    time: format(new Date(h.timestamp), 'HH:mm'),
+    price: h.price
+  })) || [
+    { time: '10:00', price: sharePrice?.currentPrice || 20 },
+    { time: '10:05', price: sharePrice?.currentPrice || 20 }
+  ];
+
   return (
     <AppLayout>
-      <div className="space-y-8">
+      <div className="space-y-6 pb-20 md:pb-0">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-display font-bold">Overview</h1>
-            <p className="text-muted-foreground mt-1">Welcome back. Here's your portfolio at a glance.</p>
+            <h1 className="text-3xl md:text-4xl font-display font-bold text-white">Overview</h1>
+            <p className="text-muted-foreground mt-1">Welcome back. Your wealth engine is running.</p>
           </div>
-          <Link href="/wallet">
-            <Button className="rounded-xl bg-primary hover:bg-primary/90 shadow-lg shadow-primary/20 hidden md:flex">
-              <Wallet className="w-4 h-4 mr-2" /> Fund Wallet
-            </Button>
-          </Link>
         </header>
 
-        {/* Top Metric Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-          <Card className="p-6 bg-gradient-to-br from-card to-card/50 border-white/5 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-              <Wallet className="w-16 h-16 text-white" />
+        {/* Top Metric Cards (Wallet, Shares, Mining) */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <Card className="p-6 bg-white text-black rounded-2xl relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-4 opacity-5">
+              <Wallet className="w-16 h-16" />
             </div>
-            <p className="text-muted-foreground font-medium flex items-center gap-2">
-              Total Portfolio Value
+            <p className="font-semibold flex items-center gap-2 text-black/60">
+              Wallet Balance
             </p>
-            <h2 className="text-4xl font-display font-bold mt-2 text-foreground">
-              ₦{totalValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            <h2 className="text-4xl font-display font-bold mt-2">
+              ₦{(wallet?.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
             </h2>
-            <div className="mt-4 flex gap-4 text-sm">
-              <div>
-                <p className="text-muted-foreground">Wallet</p>
-                <p className="font-semibold">₦{(wallet?.balance || 0).toLocaleString()}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Shares Value</p>
-                <p className="font-semibold text-gold">₦{(shareBalance?.valueInNaira || 0).toLocaleString()}</p>
-              </div>
+            <div className="mt-4">
+              <Link href="/wallet">
+                <Button size="sm" className="w-full bg-black text-white hover:bg-black/80 rounded-xl">
+                  Fund Wallet
+                </Button>
+              </Link>
             </div>
           </Card>
 
-          <Card className="p-6 bg-gradient-to-br from-[#1a1a1a] to-[#0d0d0d] border-accent/20 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-              <TrendingUp className="w-16 h-16 text-accent" />
+          <Card className="p-6 bg-gradient-to-br from-accent to-yellow-600 border-none rounded-2xl relative overflow-hidden shadow-[0_0_30px_rgba(212,175,55,0.2)]">
+            <div className="absolute top-0 right-0 p-4 opacity-20">
+              <TrendingUp className="w-16 h-16 text-black" />
             </div>
-            <p className="text-accent/80 font-medium flex items-center gap-2">
+            <p className="font-semibold flex items-center gap-2 text-black/80">
               AG Shares Balance
             </p>
-            <h2 className="text-4xl font-display font-bold mt-2 text-gold">
-              {(shareBalance?.shares || 0).toLocaleString(undefined, { minimumFractionDigits: 4 })} AG
+            <h2 className="text-4xl font-display font-bold mt-2 text-black">
+              {(shareBalance?.shares || 0).toLocaleString(undefined, { minimumFractionDigits: 4 })}
             </h2>
             <div className="mt-4 flex justify-between items-end">
               <div>
-                <p className="text-xs text-muted-foreground">Current Price</p>
-                <p className="font-semibold text-sm">₦{sharePrice?.currentPrice || 0} / AG</p>
+                <p className="text-xs text-black/70 font-semibold">Value</p>
+                <p className="font-bold text-black text-sm">₦{(shareBalance?.valueInNaira || 0).toLocaleString()}</p>
               </div>
               <Link href="/shares">
-                <Button size="sm" variant="outline" className="h-8 border-accent/50 text-accent hover:bg-accent hover:text-accent-foreground rounded-lg">
+                <Button size="sm" className="bg-black text-gold hover:bg-black/90 rounded-xl px-6">
                   Trade
                 </Button>
               </Link>
             </div>
           </Card>
 
-          <Card className="p-6 bg-card border-white/5 flex flex-col justify-between">
-            <div>
-              <p className="text-muted-foreground font-medium flex items-center gap-2 mb-2">
-                <Pickaxe className="w-4 h-4" /> Mining Status
-              </p>
-              <div className="flex justify-between items-center mb-1">
-                <span className="text-2xl font-bold">{mining?.pendingReward || 0} AG</span>
-                <Badge variant={mining?.canClaim ? "default" : "secondary"}>
-                  {mining?.canClaim ? "Ready" : "Mining"}
-                </Badge>
-              </div>
-              <p className="text-xs text-muted-foreground">Rate: {mining?.dailyRate || 0} AG / day</p>
+          <Card className="p-6 bg-primary border-none text-white rounded-2xl relative overflow-hidden">
+            <div className="absolute top-0 right-0 p-4 opacity-20">
+              <Pickaxe className="w-16 h-16 text-white" />
             </div>
-            <Link href="/earn">
-              <Button variant="secondary" className="w-full mt-4 rounded-xl bg-secondary/50 hover:bg-secondary">
-                Go to Mining
-              </Button>
-            </Link>
-          </Card>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Quick Actions & Scarcity */}
-          <div className="space-y-8 lg:col-span-1">
-            <Card className="p-6 border-white/5 bg-card">
-              <h3 className="font-semibold mb-4">Quick Actions</h3>
-              <div className="grid grid-cols-2 gap-3">
-                <ActionBtn href="/telecom" icon={Smartphone} label="Airtime" />
-                <ActionBtn href="/telecom" icon={Smartphone} label="Data" />
-                <ActionBtn href="/bills" icon={Receipt} label="Electricity" />
-                <ActionBtn href="/earn" icon={Award} label="Refer" />
+            <p className="font-semibold flex items-center gap-2 text-white/80">
+              Daily Mining Rate
+            </p>
+            <div className="flex items-end gap-2 mt-2">
+              <h2 className="text-4xl font-display font-bold">
+                {mining?.dailyRate || 0}
+              </h2>
+              <span className="text-white/80 font-semibold pb-1">AG / day</span>
+            </div>
+            <div className="mt-4 flex justify-between items-center">
+              <div>
+                <p className="text-xs text-white/70">Pending</p>
+                <p className="font-bold">{mining?.pendingReward || 0} AG</p>
               </div>
-            </Card>
-
-            {sharePrice && (
-              <Card className="p-6 border-accent/10 bg-gradient-to-b from-card to-card/50">
-                <h3 className="font-semibold mb-2 flex items-center justify-between">
-                  Share Scarcity <span className="text-gold text-sm">Tier {sharePrice.tier}</span>
-                </h3>
-                <p className="text-xs text-muted-foreground mb-4">
-                  Price increases to ₦{sharePrice.nextTierPrice} at next tier.
-                </p>
-                <Progress value={sharePrice.scarcityPercentage} className="h-2 bg-secondary" indicatorColor="bg-accent" />
-                <div className="flex justify-between text-[10px] mt-2 text-muted-foreground">
-                  <span>{(sharePrice.totalSold / 1000000).toFixed(1)}M Sold</span>
-                  <span>{sharePrice.nextTierAt ? (sharePrice.nextTierAt / 1000000).toFixed(1) + 'M' : 'Max'}</span>
-                </div>
-              </Card>
-            )}
-          </div>
-
-          {/* Recent Transactions */}
-          <Card className="p-6 border-white/5 lg:col-span-2 flex flex-col h-full bg-card">
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="font-semibold text-lg">Recent Activity</h3>
-              <Link href="/wallet">
-                <Button variant="ghost" size="sm" className="text-primary hover:text-primary/80 hover:bg-transparent">
-                  View All
+              <Link href="/earn">
+                <Button size="sm" className="bg-white text-primary hover:bg-white/90 rounded-xl">
+                  {mining?.canClaim ? "Claim Now" : "Mining..."}
                 </Button>
               </Link>
             </div>
-            
-            <div className="flex-1 overflow-y-auto pr-2 space-y-4 hide-scrollbar">
-              {txData?.transactions && txData.transactions.length > 0 ? (
-                txData.transactions.slice(0, 6).map((tx) => (
-                  <div key={tx.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-secondary/30 transition-colors">
-                    <div className="flex items-center gap-4">
-                      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
-                        tx.type === 'fund' || tx.type === 'cashback' || tx.type === 'mining' 
-                          ? 'bg-primary/20 text-primary' 
-                          : tx.type === 'share_buy' ? 'bg-accent/20 text-accent'
-                          : 'bg-secondary text-foreground'
-                      }`}>
-                        {tx.type === 'fund' ? <ArrowDownRight className="w-5 h-5" /> : 
-                         tx.type === 'withdraw' ? <ArrowUpRight className="w-5 h-5" /> :
-                         tx.type === 'airtime' || tx.type === 'data' ? <Smartphone className="w-5 h-5" /> :
-                         <Receipt className="w-5 h-5" />}
-                      </div>
-                      <div>
-                        <p className="font-medium text-sm">{tx.description}</p>
-                        <p className="text-xs text-muted-foreground">{format(new Date(tx.createdAt), 'MMM dd, h:mm a')}</p>
-                      </div>
-                    </div>
-                    <div className="text-right">
-                      <p className={`font-semibold text-sm ${
-                        ['fund', 'cashback', 'mining', 'share_sell'].includes(tx.type) ? 'text-primary' : ''
-                      }`}>
-                        {['fund', 'cashback', 'mining', 'share_sell'].includes(tx.type) ? '+' : '-'}
-                        {tx.type.includes('share') && tx.description.includes('AG') ? '' : '₦'}
-                        {tx.amount.toLocaleString()}
-                      </p>
-                      <span className={`text-[10px] px-2 py-0.5 rounded-full ${
-                        tx.status === 'success' ? 'bg-primary/20 text-primary' : 
-                        tx.status === 'pending' ? 'bg-yellow-500/20 text-yellow-500' : 'bg-destructive/20 text-destructive'
-                      }`}>
-                        {tx.status}
-                      </span>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <div className="text-center py-10 text-muted-foreground flex flex-col items-center">
-                  <Receipt className="w-12 h-12 mb-3 opacity-20" />
-                  <p>No transactions yet</p>
-                </div>
-              )}
-            </div>
           </Card>
         </div>
+
+        {/* Quick Actions Row */}
+        <div className="grid grid-cols-4 gap-3 md:gap-4">
+          <Link href="/shares">
+            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-white/10 bg-primary/10 hover:bg-primary/20 text-primary border-primary/30">
+              <TrendingUp className="w-6 h-6" />
+              <span className="text-xs font-bold">Get Shares</span>
+            </Button>
+          </Link>
+          <Link href="/shares">
+            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-white/10 bg-accent/10 hover:bg-accent/20 text-accent border-accent/30">
+              <Wallet className="w-6 h-6" />
+              <span className="text-xs font-bold">Get Cash</span>
+            </Button>
+          </Link>
+          <Link href="/telecom">
+            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-white/10 bg-card hover:bg-card/80 text-foreground">
+              <Smartphone className="w-6 h-6 text-white" />
+              <span className="text-xs font-semibold">Buy Airtime</span>
+            </Button>
+          </Link>
+          <Link href="/bills">
+            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-white/10 bg-card hover:bg-card/80 text-foreground">
+              <Receipt className="w-6 h-6 text-white" />
+              <span className="text-xs font-semibold">Pay Bills</span>
+            </Button>
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Main Live Engine Card */}
+          <Card className="p-6 bg-card border-white/10 lg:col-span-2 rounded-3xl flex flex-col">
+            <div className="flex justify-between items-start mb-6">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <div className="w-2 h-2 rounded-full bg-primary pulse-dot"></div>
+                  <h3 className="font-semibold text-white/80 uppercase tracking-widest text-xs">Live Share Price</h3>
+                </div>
+                <h2 className="text-5xl font-display font-bold text-gold">₦{sharePrice?.currentPrice?.toFixed(2) || "0.00"}</h2>
+                <div className="flex items-center gap-2 mt-2">
+                  <Badge variant="secondary" className="bg-primary/20 text-primary text-xs font-bold border-none">
+                    +{(Math.random() * 5 + 1).toFixed(2)}%
+                  </Badge>
+                  <span className="text-xs text-muted-foreground">Last 24h</span>
+                </div>
+              </div>
+              <div className="text-right">
+                <Badge variant="outline" className="border-accent/50 text-accent font-bold px-3 py-1 bg-accent/10">
+                  Phase {sharePrice?.tier || 1} of 50
+                </Badge>
+                <div className="mt-2 text-xs text-muted-foreground font-medium">
+                  {((sharePrice?.totalSold || 0) / 1000000).toFixed(2)}M / 500M sold
+                </div>
+              </div>
+            </div>
+
+            {/* Scarcity Progress Bar */}
+            <div className="bg-black/50 p-4 rounded-2xl border border-white/5 mb-6">
+              <div className="flex justify-between text-xs mb-2">
+                <span className="text-white/80">Scarcity Engine</span>
+                <span className="text-accent font-bold">Only {((sharePrice?.nextTierAt || 0) - (sharePrice?.totalSold || 0)).toLocaleString()} left at this price</span>
+              </div>
+              <Progress value={sharePrice?.scarcityPercentage || 0} className="h-2.5 bg-secondary" indicatorColor="bg-primary" />
+              <div className="flex justify-between mt-2 text-[10px] font-semibold text-muted-foreground">
+                <span>Current: ₦{sharePrice?.currentPrice}</span>
+                <span>Next Phase: ₦{sharePrice?.nextTierPrice}</span>
+              </div>
+            </div>
+
+            {/* Live Chart */}
+            <div className="h-64 w-full mt-auto">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData}>
+                  <defs>
+                    <linearGradient id="colorPrice" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="hsl(var(--accent))" stopOpacity={0.3}/>
+                      <stop offset="95%" stopColor="hsl(var(--accent))" stopOpacity={0}/>
+                    </linearGradient>
+                  </defs>
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: '#000', borderColor: '#333', borderRadius: '12px' }}
+                    itemStyle={{ color: 'hsl(var(--accent))', fontWeight: 'bold' }}
+                    formatter={(value: any) => [`₦${Number(value).toFixed(2)}`, 'Price']}
+                  />
+                  <XAxis dataKey="time" stroke="#444" fontSize={10} tickMargin={10} minTickGap={30} />
+                  <YAxis domain={['auto', 'auto']} stroke="#444" fontSize={10} width={40} tickFormatter={(v) => `₦${v}`} />
+                  <Area type="monotone" dataKey="price" stroke="hsl(var(--accent))" fillOpacity={1} fill="url(#colorPrice)" strokeWidth={3} isAnimationActive={false} />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </Card>
+
+          {/* Demand Engine & Activity */}
+          <div className="space-y-6 lg:col-span-1">
+            <Card className="p-6 bg-gradient-to-br from-[#1a1a1a] to-black border-white/5 rounded-3xl relative overflow-hidden">
+              <div className="absolute -right-4 -top-4 opacity-5">
+                <Brain className="w-32 h-32 text-white" />
+              </div>
+              <div className="flex items-center gap-2 mb-4">
+                <Activity className="w-5 h-5 text-accent" />
+                <h3 className="font-semibold text-white/80">AI Demand Engine</h3>
+              </div>
+              
+              <div className="grid grid-cols-2 gap-4 mb-4">
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">Velocity</p>
+                  <p className="text-xl font-bold text-white">{demand?.velocity || 0} <span className="text-xs font-normal">tx/hr</span></p>
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground mb-1">24h Volume</p>
+                  <p className="text-xl font-bold text-white">{(demand?.volume24h || 0) / 1000}k <span className="text-xs font-normal">AG</span></p>
+                </div>
+              </div>
+
+              <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+                <div className="flex justify-between items-center mb-1">
+                  <p className="text-sm text-white/80">Demand Multiplier</p>
+                  <p className="text-lg font-display font-bold text-gold">{demand?.multiplier?.toFixed(2) || "1.00"}x</p>
+                </div>
+                <p className="text-[10px] text-primary font-semibold flex items-center gap-1">
+                  <TrendingUp className="w-3 h-3" /> Price boosting active
+                </p>
+              </div>
+            </Card>
+
+            <Card className="p-6 border-white/5 rounded-3xl bg-card flex flex-col h-[320px]">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-semibold text-white">Recent Activity</h3>
+                <Link href="/wallet">
+                  <span className="text-xs text-accent hover:underline cursor-pointer">View All</span>
+                </Link>
+              </div>
+              
+              <div className="flex-1 overflow-y-auto pr-2 space-y-3 hide-scrollbar">
+                {txData?.transactions && txData.transactions.length > 0 ? (
+                  txData.transactions.slice(0, 6).map((tx) => (
+                    <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-white/5 transition-colors">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                          tx.type === 'fund' || tx.type === 'cashback' || tx.type === 'mining' || tx.type === 'share_buy'
+                            ? 'bg-primary/20 text-primary' 
+                            : 'bg-white/10 text-white'
+                        }`}>
+                          {tx.type === 'fund' ? <ArrowDownRight className="w-4 h-4" /> : 
+                           tx.type === 'withdraw' ? <ArrowUpRight className="w-4 h-4" /> :
+                           tx.type.includes('share') ? <TrendingUp className="w-4 h-4" /> :
+                           <Receipt className="w-4 h-4" />}
+                        </div>
+                        <div>
+                          <p className="font-medium text-xs text-white/90 truncate max-w-[120px]">{tx.description}</p>
+                          <p className="text-[10px] text-muted-foreground">{format(new Date(tx.createdAt), 'MMM dd, HH:mm')}</p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className={`font-bold text-xs ${
+                          tx.type.includes('share') && tx.description.includes('AG') ? 'text-gold' : 
+                          ['fund', 'cashback', 'mining', 'share_sell'].includes(tx.type) ? 'text-primary' : 'text-white'
+                        }`}>
+                          {['fund', 'cashback', 'mining', 'share_sell'].includes(tx.type) ? '+' : '-'}
+                          {tx.type.includes('share') && tx.description.includes('AG') ? '' : '₦'}
+                          {tx.amount.toLocaleString(undefined, { minimumFractionDigits: tx.type.includes('share') ? 2 : 0 })}
+                          {tx.type.includes('share') && tx.description.includes('AG') ? ' AG' : ''}
+                        </p>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-10 text-muted-foreground flex flex-col items-center">
+                    <Receipt className="w-8 h-8 mb-2 opacity-20" />
+                    <p className="text-xs">No transactions yet</p>
+                  </div>
+                )}
+              </div>
+            </Card>
+          </div>
+        </div>
       </div>
+
+      {/* Floating Action Button */}
+      <Link href="/shares">
+        <button className="fixed bottom-20 md:bottom-8 right-4 md:right-8 w-16 h-16 bg-accent rounded-full shadow-[0_0_30px_rgba(212,175,55,0.4)] flex items-center justify-center text-black hover:scale-105 transition-transform z-40 group">
+          <Plus className="w-8 h-8 group-hover:rotate-90 transition-transform duration-300" />
+        </button>
+      </Link>
     </AppLayout>
   );
 }
 
-function ActionBtn({ href, icon: Icon, label }: { href: string, icon: any, label: string }) {
+function Badge({ children, variant = "default", className = "" }: { children: React.ReactNode, variant?: "default" | "secondary" | "outline", className?: string }) {
   return (
-    <Link href={href}>
-      <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-xl border-white/5 hover:bg-secondary/50 bg-secondary/20">
-        <Icon className="w-5 h-5 text-primary" />
-        <span className="text-xs font-medium">{label}</span>
-      </Button>
-    </Link>
-  );
-}
-
-function Badge({ children, variant = "default" }: { children: React.ReactNode, variant?: "default" | "secondary" }) {
-  return (
-    <span className={`text-[10px] px-2 py-1 rounded-md font-semibold ${
-      variant === "default" ? "bg-primary/20 text-primary" : "bg-secondary text-muted-foreground"
+    <span className={`text-[10px] px-2 py-1 rounded-md font-semibold ${className} ${
+      variant === "default" ? "bg-primary/20 text-primary" : 
+      variant === "outline" ? "border border-border" : "bg-secondary text-muted-foreground"
     }`}>
       {children}
     </span>

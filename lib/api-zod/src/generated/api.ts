@@ -553,3 +553,82 @@ export const AdminGetStatsResponse = zod.object({
   totalDataSold: zod.number(),
   totalBillsPaid: zod.number(),
 });
+
+/**
+ * @summary Get all 50 price phases
+ */
+export const GetSharePhasesResponse = zod.object({
+  phases: zod.array(
+    zod.object({
+      phase: zod.number(),
+      price: zod.number(),
+      sharesStart: zod.number(),
+      sharesEnd: zod.number(),
+    }),
+  ),
+  currentPhase: zod.number(),
+  currentPrice: zod.number(),
+  totalSold: zod.number(),
+});
+
+/**
+ * @summary Get share price history
+ */
+export const getSharePriceHistoryQueryLimitDefault = 50;
+
+export const GetSharePriceHistoryQueryParams = zod.object({
+  limit: zod.coerce.number().default(getSharePriceHistoryQueryLimitDefault),
+});
+
+export const GetSharePriceHistoryResponse = zod.object({
+  history: zod.array(
+    zod.object({
+      price: zod.number(),
+      demandMultiplier: zod.number(),
+      totalSold: zod.number(),
+      phase: zod.number(),
+      recordedAt: zod.date(),
+    }),
+  ),
+});
+
+/**
+ * @summary Get AI demand engine metrics
+ */
+export const GetShareDemandResponse = zod.object({
+  demandMultiplier: zod.number(),
+  txVelocity: zod.number(),
+  volume24h: zod.number(),
+  uniqueBuyers: zod.number(),
+  boostedPrice: zod.number(),
+  basePrice: zod.number(),
+  priceBoostPercentage: zod.number(),
+});
+
+/**
+ * @summary Update next of kin
+ */
+export const UpdateNextOfKinBody = zod.object({
+  nokName: zod.string(),
+  nokPhone: zod.string(),
+  nokRelationship: zod.string(),
+});
+
+export const UpdateNextOfKinResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string().optional(),
+});
+
+/**
+ * @summary Transfer shares to next of kin
+ */
+export const transferSharesToNokBodySharesAmountMin = 0.001;
+
+export const TransferSharesToNokBody = zod.object({
+  sharesAmount: zod.number().min(transferSharesToNokBodySharesAmountMin),
+});
+
+export const TransferSharesToNokResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string().optional(),
+});

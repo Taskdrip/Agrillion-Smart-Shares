@@ -24,11 +24,13 @@ import type {
   BillResult,
   DataPlanList,
   DataRequest,
+  DemandMetrics,
   ElectricityRequest,
   ErrorResponse,
   FarmList,
   FundWalletRequest,
   GetDataPlansParams,
+  GetSharePriceHistoryParams,
   HealthStatus,
   LeaderboardList,
   LiquidityPool,
@@ -36,9 +38,13 @@ import type {
   LoginRequest,
   MiningClaimResult,
   MiningStatus,
+  NextOfKinRequest,
+  NokShareTransferRequest,
   PaymentInitRequest,
   PaymentInitResponse,
   PaymentVerifyResponse,
+  PhasePriceList,
+  PriceHistoryList,
   ReferralRequest,
   ReferralStats,
   RegisterRequest,
@@ -2805,3 +2811,425 @@ export function useAdminGetStats<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get all 50 price phases
+ */
+export const getGetSharePhasesUrl = () => {
+  return `/api/shares/phases`;
+};
+
+export const getSharePhases = async (
+  options?: RequestInit,
+): Promise<PhasePriceList> => {
+  return customFetch<PhasePriceList>(getGetSharePhasesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSharePhasesQueryKey = () => {
+  return [`/api/shares/phases`] as const;
+};
+
+export const getGetSharePhasesQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSharePhases>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSharePhases>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetSharePhasesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getSharePhases>>> = ({
+    signal,
+  }) => getSharePhases({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSharePhases>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSharePhasesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSharePhases>>
+>;
+export type GetSharePhasesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get all 50 price phases
+ */
+
+export function useGetSharePhases<
+  TData = Awaited<ReturnType<typeof getSharePhases>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getSharePhases>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSharePhasesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get share price history
+ */
+export const getGetSharePriceHistoryUrl = (
+  params?: GetSharePriceHistoryParams,
+) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/shares/price-history?${stringifiedParams}`
+    : `/api/shares/price-history`;
+};
+
+export const getSharePriceHistory = async (
+  params?: GetSharePriceHistoryParams,
+  options?: RequestInit,
+): Promise<PriceHistoryList> => {
+  return customFetch<PriceHistoryList>(getGetSharePriceHistoryUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetSharePriceHistoryQueryKey = (
+  params?: GetSharePriceHistoryParams,
+) => {
+  return [`/api/shares/price-history`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetSharePriceHistoryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getSharePriceHistory>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetSharePriceHistoryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSharePriceHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetSharePriceHistoryQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getSharePriceHistory>>
+  > = ({ signal }) =>
+    getSharePriceHistory(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getSharePriceHistory>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetSharePriceHistoryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getSharePriceHistory>>
+>;
+export type GetSharePriceHistoryQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get share price history
+ */
+
+export function useGetSharePriceHistory<
+  TData = Awaited<ReturnType<typeof getSharePriceHistory>>,
+  TError = ErrorType<unknown>,
+>(
+  params?: GetSharePriceHistoryParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getSharePriceHistory>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetSharePriceHistoryQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get AI demand engine metrics
+ */
+export const getGetShareDemandUrl = () => {
+  return `/api/shares/demand`;
+};
+
+export const getShareDemand = async (
+  options?: RequestInit,
+): Promise<DemandMetrics> => {
+  return customFetch<DemandMetrics>(getGetShareDemandUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetShareDemandQueryKey = () => {
+  return [`/api/shares/demand`] as const;
+};
+
+export const getGetShareDemandQueryOptions = <
+  TData = Awaited<ReturnType<typeof getShareDemand>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getShareDemand>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetShareDemandQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getShareDemand>>> = ({
+    signal,
+  }) => getShareDemand({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getShareDemand>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetShareDemandQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getShareDemand>>
+>;
+export type GetShareDemandQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get AI demand engine metrics
+ */
+
+export function useGetShareDemand<
+  TData = Awaited<ReturnType<typeof getShareDemand>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getShareDemand>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetShareDemandQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Update next of kin
+ */
+export const getUpdateNextOfKinUrl = () => {
+  return `/api/user/next-of-kin`;
+};
+
+export const updateNextOfKin = async (
+  nextOfKinRequest: NextOfKinRequest,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getUpdateNextOfKinUrl(), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(nextOfKinRequest),
+  });
+};
+
+export const getUpdateNextOfKinMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateNextOfKin>>,
+    TError,
+    { data: BodyType<NextOfKinRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateNextOfKin>>,
+  TError,
+  { data: BodyType<NextOfKinRequest> },
+  TContext
+> => {
+  const mutationKey = ["updateNextOfKin"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateNextOfKin>>,
+    { data: BodyType<NextOfKinRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateNextOfKin(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateNextOfKinMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateNextOfKin>>
+>;
+export type UpdateNextOfKinMutationBody = BodyType<NextOfKinRequest>;
+export type UpdateNextOfKinMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update next of kin
+ */
+export const useUpdateNextOfKin = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateNextOfKin>>,
+    TError,
+    { data: BodyType<NextOfKinRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateNextOfKin>>,
+  TError,
+  { data: BodyType<NextOfKinRequest> },
+  TContext
+> => {
+  return useMutation(getUpdateNextOfKinMutationOptions(options));
+};
+
+/**
+ * @summary Transfer shares to next of kin
+ */
+export const getTransferSharesToNokUrl = () => {
+  return `/api/user/transfer-shares`;
+};
+
+export const transferSharesToNok = async (
+  nokShareTransferRequest: NokShareTransferRequest,
+  options?: RequestInit,
+): Promise<SuccessResponse> => {
+  return customFetch<SuccessResponse>(getTransferSharesToNokUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(nokShareTransferRequest),
+  });
+};
+
+export const getTransferSharesToNokMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof transferSharesToNok>>,
+    TError,
+    { data: BodyType<NokShareTransferRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof transferSharesToNok>>,
+  TError,
+  { data: BodyType<NokShareTransferRequest> },
+  TContext
+> => {
+  const mutationKey = ["transferSharesToNok"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof transferSharesToNok>>,
+    { data: BodyType<NokShareTransferRequest> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return transferSharesToNok(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type TransferSharesToNokMutationResult = NonNullable<
+  Awaited<ReturnType<typeof transferSharesToNok>>
+>;
+export type TransferSharesToNokMutationBody = BodyType<NokShareTransferRequest>;
+export type TransferSharesToNokMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Transfer shares to next of kin
+ */
+export const useTransferSharesToNok = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof transferSharesToNok>>,
+    TError,
+    { data: BodyType<NokShareTransferRequest> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof transferSharesToNok>>,
+  TError,
+  { data: BodyType<NokShareTransferRequest> },
+  TContext
+> => {
+  return useMutation(getTransferSharesToNokMutationOptions(options));
+};

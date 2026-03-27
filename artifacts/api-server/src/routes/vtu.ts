@@ -3,7 +3,7 @@ import { db } from "@workspace/db";
 import { walletsTable, transactionsTable, shareBalancesTable, globalShareStateTable, shareTransactionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth, type AuthRequest } from "../lib/auth.js";
-import { getSharePrice, DISCOUNT_RATE, CASHBACK_RATE, DAILY_LIMIT, getMiningRate } from "../lib/shares.js";
+import { getSharePrice, getVtuDiscount, CASHBACK_RATE, DAILY_LIMIT } from "../lib/shares.js";
 
 const router = Router();
 
@@ -52,7 +52,8 @@ async function processVtuPurchase(userId: number, amount: number, type: string, 
   const globalState = await getGlobalState();
   const totalSold = parseFloat(globalState.totalSold as string);
   const sharePrice = getSharePrice(totalSold);
-  const discount = amount * DISCOUNT_RATE;
+  const discountRate = getVtuDiscount(amount);
+  const discount = amount * discountRate;
   const cashback = amount * CASHBACK_RATE;
   const sharesEarned = discount / sharePrice;
   let newBalance = balance;
@@ -106,6 +107,8 @@ async function processVtuPurchase(userId: number, amount: number, type: string, 
     success: true,
     message: `${description} successful!`,
     discount,
+    discountRate,
+    discountPercent: Math.round(discountRate * 100),
     cashback,
     sharesEarned,
     newWalletBalance: newBalance,

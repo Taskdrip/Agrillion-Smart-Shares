@@ -11,6 +11,10 @@ export const usersTable = pgTable("users", {
   referralCode: text("referral_code").notNull().unique(),
   referredBy: integer("referred_by"),
   isAdmin: boolean("is_admin").notNull().default(false),
+  // Next of Kin
+  nokName: text("nok_name"),
+  nokPhone: text("nok_phone"),
+  nokRelationship: text("nok_relationship"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

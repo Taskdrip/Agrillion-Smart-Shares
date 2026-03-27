@@ -460,6 +460,53 @@ export interface AdminStats {
   totalBillsPaid: number;
 }
 
+export type PhasePriceListPhasesItem = {
+  phase: number;
+  price: number;
+  sharesStart: number;
+  sharesEnd: number;
+};
+
+export interface PhasePriceList {
+  phases: PhasePriceListPhasesItem[];
+  currentPhase: number;
+  currentPrice: number;
+  totalSold: number;
+}
+
+export type PriceHistoryListHistoryItem = {
+  price: number;
+  demandMultiplier: number;
+  totalSold: number;
+  phase: number;
+  recordedAt: string;
+};
+
+export interface PriceHistoryList {
+  history: PriceHistoryListHistoryItem[];
+}
+
+export interface DemandMetrics {
+  demandMultiplier: number;
+  txVelocity: number;
+  volume24h: number;
+  uniqueBuyers: number;
+  boostedPrice: number;
+  basePrice: number;
+  priceBoostPercentage: number;
+}
+
+export interface NextOfKinRequest {
+  nokName: string;
+  nokPhone: string;
+  nokRelationship: string;
+}
+
+export interface NokShareTransferRequest {
+  /** @minimum 0.001 */
+  sharesAmount: number;
+}
+
 export type GetDataPlansParams = {
   network: GetDataPlansNetwork;
 };
@@ -473,3 +520,7 @@ export const GetDataPlansNetwork = {
   glo: "glo",
   "9mobile": "9mobile",
 } as const;
+
+export type GetSharePriceHistoryParams = {
+  limit?: number;
+};

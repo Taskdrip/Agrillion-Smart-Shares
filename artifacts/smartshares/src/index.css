@@ -49,38 +49,37 @@
 }
 
 :root {
-  /* Enforcing Dark Mode as Default/Only Theme for that premium fintech feel */
-  --background: 0 0% 7%; /* #121212 */
-  --foreground: 0 0% 98%; 
+  --background: 0 0% 0%; 
+  --foreground: 0 0% 100%; 
   
-  --card: 0 0% 10%; /* #1a1a1a */
-  --card-foreground: 0 0% 98%;
+  --card: 0 0% 7%;
+  --card-foreground: 0 0% 100%;
   --card-border: 0 0% 15%;
 
-  --popover: 0 0% 9%;
-  --popover-foreground: 0 0% 98%;
+  --popover: 0 0% 5%;
+  --popover-foreground: 0 0% 100%;
   --popover-border: 0 0% 15%;
 
-  /* Green #0B8F3C -> HSL ~ 142 86% 30% */
-  --primary: 142 86% 30%;
+  /* #008751 */
+  --primary: 156 100% 26%;
   --primary-foreground: 0 0% 100%;
   
-  --secondary: 0 0% 15%;
-  --secondary-foreground: 0 0% 98%;
+  --secondary: 0 0% 12%;
+  --secondary-foreground: 0 0% 100%;
   
   --muted: 0 0% 15%;
   --muted-foreground: 0 0% 65%;
   
-  /* Gold #D4AF37 -> HSL ~ 46 65% 52% */
+  /* #D4AF37 */
   --accent: 46 65% 52%;
-  --accent-foreground: 0 0% 7%;
+  --accent-foreground: 0 0% 0%;
   
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 98%;
 
   --border: 0 0% 20%;
   --input: 0 0% 15%;
-  --ring: 142 86% 30%;
+  --ring: 46 65% 52%; 
   
   --radius: 1rem;
 }
@@ -106,10 +105,10 @@
     @apply bg-accent text-accent-foreground;
   }
   .glass-card {
-    @apply bg-card/60 backdrop-blur-xl border border-white/5 shadow-xl shadow-black/50;
+    @apply bg-card/80 backdrop-blur-xl border border-white/10 shadow-2xl;
   }
   .glass-panel {
-    @apply bg-background/80 backdrop-blur-2xl border-b border-white/5;
+    @apply bg-background/90 backdrop-blur-2xl border-b border-white/10;
   }
   .hide-scrollbar::-webkit-scrollbar {
     display: none;
@@ -120,7 +119,6 @@
   }
 }
 
-/* Spin Wheel Animation */
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -128,4 +126,14 @@
 
 .spin-slow {
   animation: spin 20s linear infinite;
+}
+
+@keyframes pulse-green {
+  0% { box-shadow: 0 0 0 0 rgba(0, 135, 81, 0.7); }
+  70% { box-shadow: 0 0 0 6px rgba(0, 135, 81, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 135, 81, 0); }
+}
+
+.pulse-dot {
+  animation: pulse-green 2s infinite;
 }
