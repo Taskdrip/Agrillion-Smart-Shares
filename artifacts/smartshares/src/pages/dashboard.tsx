@@ -103,7 +103,7 @@ export default function Dashboard() {
             </p>
             <div className="flex items-end gap-2 mt-2">
               <h2 className="text-4xl font-display font-bold">
-                1.0%
+                10%
               </h2>
               <span className="text-white/80 font-semibold pb-1">per tx</span>
             </div>

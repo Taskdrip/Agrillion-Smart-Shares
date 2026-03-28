@@ -99,10 +99,18 @@ export function getPhasePrices(): Array<{ phase: number; price: number }> {
   }));
 }
 
-// Transaction bonus rate: starts at 1% of tx value, decreases linearly to 0 at 500M sold
+// Stepped transaction bonus rate tied to scarcity phases
+// Phase 1–10  (0–100M sold):   10%
+// Phase 11–20 (100–200M sold):  5%
+// Phase 21–30 (200–300M sold):  3%
+// Phase 31–40 (300–400M sold):  1%
+// Phase 41–50 (400–500M sold):  0%
 export function getTransactionBonusRate(totalSold: number): number {
-  const scarcityFactor = Math.max(0, 1 - totalSold / PUBLIC_SUPPLY);
-  return Math.round(0.01 * scarcityFactor * 10000) / 10000; // 0–1%, 4 decimal precision
+  if (totalSold < 100_000_000) return 0.10;
+  if (totalSold < 200_000_000) return 0.05;
+  if (totalSold < 300_000_000) return 0.03;
+  if (totalSold < 400_000_000) return 0.01;
+  return 0;
 }
 
 // ============================================================
