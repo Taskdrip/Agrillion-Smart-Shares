@@ -29,11 +29,11 @@ const transferNokSchema = z.object({
 });
 
 const BONUS_TIERS = [
-  { phase: "Phase 1–10",  sold: "0–100M",   rate: "10%",  status: "active" },
-  { phase: "Phase 11–20", sold: "100–200M", rate: "5%",   status: "upcoming" },
-  { phase: "Phase 21–30", sold: "200–300M", rate: "3%",   status: "upcoming" },
-  { phase: "Phase 31–40", sold: "300–400M", rate: "1%",   status: "upcoming" },
-  { phase: "Phase 41–50", sold: "400–500M", rate: "0%",   status: "upcoming" },
+  { phase: "Phase 1–10",  sold: "0–100M",   rate: "1%",    status: "active" },
+  { phase: "Phase 11–20", sold: "100–200M", rate: "0.4%",  status: "upcoming" },
+  { phase: "Phase 21–30", sold: "200–300M", rate: "0.2%",  status: "upcoming" },
+  { phase: "Phase 31–40", sold: "300–400M", rate: "0.1%",  status: "upcoming" },
+  { phase: "Phase 41–50", sold: "400–500M", rate: "0%",    status: "upcoming" },
 ];
 
 export default function Earn() {
