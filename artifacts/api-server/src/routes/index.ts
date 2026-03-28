@@ -20,7 +20,6 @@ router.use("/user", authRouter);
 router.use("/wallet", walletRouter);
 router.use("/vtu", vtuRouter);
 router.use("/shares", sharesRouter);
-router.use("/mining", sharesRouter);
 router.use("/bills", billsRouter);
 router.use("/referral", referralRouter);
 router.use("/farms", farmsRouter);

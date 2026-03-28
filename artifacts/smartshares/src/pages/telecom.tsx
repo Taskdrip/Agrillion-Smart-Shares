@@ -45,7 +45,7 @@ export default function Telecom() {
   const buyData = useBuyData();
   
   const [selectedNetwork, setSelectedNetwork] = useState<AirtimeRequestNetwork>("mtn");
-  const [successData, setSuccessData] = useState<{shares: number, amount: number, type: string} | null>(null);
+  const [successData, setSuccessData] = useState<{shares: number, bonus: number, amount: number, type: string} | null>(null);
   
   const { data: dataPlansObj, isLoading: loadingPlans } = useGetDataPlans({ network: selectedNetwork });
   const dataPlans = dataPlansObj?.plans || [];
@@ -60,15 +60,15 @@ export default function Telecom() {
     defaultValues: { network: "mtn", payWithShares: false }
   });
 
-  const showSuccess = (shares: number, amount: number, type: string) => {
-    setSuccessData({ shares, amount, type });
-    setTimeout(() => setSuccessData(null), 5000);
+  const showSuccess = (shares: number, bonus: number, amount: number, type: string) => {
+    setSuccessData({ shares, bonus, amount, type });
+    setTimeout(() => setSuccessData(null), 6000);
   };
 
   const onAirtimeSubmit = async (data: z.infer<typeof airtimeSchema>) => {
     try {
       const res = await buyAirtime.mutateAsync({ data });
-      showSuccess(res.sharesEarned, data.amount, "Airtime");
+      showSuccess(res.sharesEarned, res.bonusShares || 0, data.amount, "Airtime");
       airtimeForm.reset({ ...data, amount: 0, phone: "" });
     } catch (err: any) {
       toast({ title: "Transaction Failed", description: err.message, variant: "destructive" });
@@ -78,7 +78,7 @@ export default function Telecom() {
   const onDataSubmit = async (formData: z.infer<typeof dataSchema>) => {
     try {
       const res = await buyData.mutateAsync({ data: formData });
-      showSuccess(res.sharesEarned, formData.amount, "Data");
+      showSuccess(res.sharesEarned, res.bonusShares || 0, formData.amount, "Data");
       dataForm.reset({ ...formData, planCode: "", phone: "" });
     } catch (err: any) {
       toast({ title: "Transaction Failed", description: err.message, variant: "destructive" });
@@ -127,9 +127,18 @@ export default function Telecom() {
               <div className="bg-black/20 p-2 rounded-full text-white">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <div className="text-black">
+              <div className="text-black flex-1">
                 <p className="font-bold text-lg">{successData.type} Successful!</p>
-                <p className="text-sm font-medium">You earned <span className="font-display font-bold text-xl">{successData.shares.toFixed(4)} AG</span> from your discount!</p>
+                <div className="flex gap-4 mt-1 flex-wrap">
+                  <span className="text-sm font-medium">
+                    Discount: <span className="font-display font-bold">{successData.shares.toFixed(4)} AG</span>
+                  </span>
+                  {successData.bonus > 0 && (
+                    <span className="text-sm font-medium">
+                      Tx Bonus: <span className="font-display font-bold">+{successData.bonus.toFixed(4)} AG</span>
+                    </span>
+                  )}
+                </div>
               </div>
             </motion.div>
           )}
