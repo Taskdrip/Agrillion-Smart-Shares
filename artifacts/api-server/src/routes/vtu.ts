@@ -73,6 +73,7 @@ function generateRequestId(): string {
 async function vtpassGet(path: string) {
   const res = await fetch(`${VTPASS_BASE_URL}${path}`, {
     headers: { "api-key": VTPASS_API_KEY },
+    signal: AbortSignal.timeout(15000),
   });
   return res.json() as Promise<any>;
 }
@@ -86,6 +87,7 @@ async function vtpassPost(body: Record<string, any>) {
       "secret-key": VTPASS_SECRET_KEY,
     },
     body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30000),
   });
   return res.json() as Promise<any>;
 }
