@@ -8,13 +8,14 @@ import {
   useGetDataPlans,
   AirtimeRequestNetwork
 } from "@workspace/api-client-react";
+import { useAuth } from "@/lib/auth-provider";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Loader2, Smartphone, Wifi, TrendingUp, CheckCircle2 } from "lucide-react";
+import { Loader2, Smartphone, Wifi, TrendingUp, CheckCircle2, User, Users } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
 const networks = [
@@ -39,26 +40,66 @@ const dataSchema = z.object({
   payWithShares: z.boolean().default(false)
 });
 
+function RecipientToggle({ forSelf, onChange }: { forSelf: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <div className="flex bg-black/40 p-1 rounded-2xl border border-white/5 mb-4">
+      <button
+        type="button"
+        onClick={() => onChange(true)}
+        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all ${
+          forSelf ? "bg-primary text-white shadow-md" : "text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        <User className="w-4 h-4" /> For Myself
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange(false)}
+        className={`flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold transition-all ${
+          !forSelf ? "bg-accent text-black shadow-md" : "text-muted-foreground hover:text-foreground"
+        }`}
+      >
+        <Users className="w-4 h-4" /> For Someone Else
+      </button>
+    </div>
+  );
+}
+
 export default function Telecom() {
   const { toast } = useToast();
+  const { user } = useAuth();
   const buyAirtime = useBuyAirtime();
   const buyData = useBuyData();
   
   const [selectedNetwork, setSelectedNetwork] = useState<AirtimeRequestNetwork>("mtn");
   const [successData, setSuccessData] = useState<{shares: number, bonus: number, amount: number, type: string} | null>(null);
+  const [airtimeForSelf, setAirtimeForSelf] = useState(true);
+  const [dataForSelf, setDataForSelf] = useState(true);
   
   const { data: dataPlansObj, isLoading: loadingPlans } = useGetDataPlans({ network: selectedNetwork });
   const dataPlans = dataPlansObj?.plans || [];
 
   const airtimeForm = useForm<z.infer<typeof airtimeSchema>>({
     resolver: zodResolver(airtimeSchema),
-    defaultValues: { network: "mtn", payWithShares: false }
+    defaultValues: { network: "mtn", payWithShares: false, phone: user?.phone || "" }
   });
 
   const dataForm = useForm<z.infer<typeof dataSchema>>({
     resolver: zodResolver(dataSchema),
-    defaultValues: { network: "mtn", payWithShares: false }
+    defaultValues: { network: "mtn", payWithShares: false, phone: user?.phone || "" }
   });
+
+  const handleAirtimeForSelfChange = (v: boolean) => {
+    setAirtimeForSelf(v);
+    airtimeForm.setValue("phone", v ? (user?.phone || "") : "");
+    if (!v) setTimeout(() => document.getElementById("airtime-phone")?.focus(), 100);
+  };
+
+  const handleDataForSelfChange = (v: boolean) => {
+    setDataForSelf(v);
+    dataForm.setValue("phone", v ? (user?.phone || "") : "");
+    if (!v) setTimeout(() => document.getElementById("data-phone")?.focus(), 100);
+  };
 
   const showSuccess = (shares: number, bonus: number, amount: number, type: string) => {
     setSuccessData({ shares, bonus, amount, type });
@@ -69,7 +110,7 @@ export default function Telecom() {
     try {
       const res = await buyAirtime.mutateAsync({ data });
       showSuccess(res.sharesEarned, res.bonusShares || 0, data.amount, "Airtime");
-      airtimeForm.reset({ ...data, amount: 0, phone: "" });
+      airtimeForm.reset({ ...data, amount: 0, phone: airtimeForSelf ? (user?.phone || "") : "" });
     } catch (err: any) {
       toast({ title: "Transaction Failed", description: err.message, variant: "destructive" });
     }
@@ -79,7 +120,7 @@ export default function Telecom() {
     try {
       const res = await buyData.mutateAsync({ data: formData });
       showSuccess(res.sharesEarned, res.bonusShares || 0, formData.amount, "Data");
-      dataForm.reset({ ...formData, planCode: "", phone: "" });
+      dataForm.reset({ ...formData, planCode: "", phone: dataForSelf ? (user?.phone || "") : "" });
     } catch (err: any) {
       toast({ title: "Transaction Failed", description: err.message, variant: "destructive" });
     }
@@ -105,7 +146,7 @@ export default function Telecom() {
             <div className={`w-10 h-10 rounded-full ${net.color} flex items-center justify-center font-bold ${net.text} mb-2 shadow-md`}>
               {net.name[0]}
             </div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">{net.name}</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">{net.name}</span>
           </button>
         );
       })}
@@ -151,9 +192,9 @@ export default function Telecom() {
               <TrendingUp className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h1 className="text-2xl font-display font-bold text-white mb-1">Spend to Earn</h1>
+              <h1 className="text-2xl font-display font-bold mb-1">Spend to Earn</h1>
               <p className="text-primary/90 text-sm font-medium">
-                Buy airtime/data - get <span className="text-gold font-bold">1-10% discount</span> converted to AG Shares automatically. Watch your wealth grow with every recharge.
+                Buy airtime/data — get <span className="text-gold font-bold">1–10% discount</span> converted to AG Shares automatically. Turn small money to wealth.
               </p>
             </div>
           </div>
@@ -161,10 +202,10 @@ export default function Telecom() {
 
         <Tabs defaultValue="airtime" className="w-full">
           <TabsList className="w-full bg-black/50 p-1.5 rounded-2xl border border-white/5 mb-6 h-16">
-            <TabsTrigger value="airtime" className="w-1/2 rounded-xl data-[state=active]:bg-card data-[state=active]:text-white text-base font-semibold data-[state=active]:shadow-lg">
+            <TabsTrigger value="airtime" className="w-1/2 rounded-xl data-[state=active]:bg-card data-[state=active]:text-foreground text-base font-semibold data-[state=active]:shadow-lg">
               <Smartphone className="w-5 h-5 mr-2 text-primary" /> Airtime
             </TabsTrigger>
-            <TabsTrigger value="data" className="w-1/2 rounded-xl data-[state=active]:bg-card data-[state=active]:text-white text-base font-semibold data-[state=active]:shadow-lg">
+            <TabsTrigger value="data" className="w-1/2 rounded-xl data-[state=active]:bg-card data-[state=active]:text-foreground text-base font-semibold data-[state=active]:shadow-lg">
               <Wifi className="w-5 h-5 mr-2 text-accent" /> Data
             </TabsTrigger>
           </TabsList>
@@ -173,10 +214,23 @@ export default function Telecom() {
             <Card className="p-6 bg-card border-white/5 rounded-3xl shadow-xl">
               <form onSubmit={airtimeForm.handleSubmit(onAirtimeSubmit)} className="space-y-5">
                 {renderNetworkSelector(airtimeForm)}
+
+                <RecipientToggle forSelf={airtimeForSelf} onChange={handleAirtimeForSelfChange} />
                 
                 <div className="bg-black/40 rounded-2xl p-4 border border-white/5">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Phone Number</label>
-                  <Input {...airtimeForm.register("phone")} placeholder="080..." className="h-12 bg-transparent text-xl font-bold border-none px-0 focus-visible:ring-0 text-white placeholder:text-white/20" />
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+                    {airtimeForSelf ? "Your Phone Number" : "Recipient's Phone Number"}
+                  </label>
+                  <Input
+                    id="airtime-phone"
+                    {...airtimeForm.register("phone")}
+                    placeholder="080..."
+                    readOnly={airtimeForSelf && !!user?.phone}
+                    className={`h-12 bg-transparent text-xl font-bold border-none px-0 focus-visible:ring-0 placeholder:text-white/20 ${airtimeForSelf && user?.phone ? "text-muted-foreground" : "text-foreground"}`}
+                  />
+                  {!airtimeForSelf && (
+                    <p className="text-[10px] text-accent mt-1 font-medium">Enter the phone number you want to recharge</p>
+                  )}
                   {airtimeForm.formState.errors.phone && <p className="text-destructive text-xs mt-1">{airtimeForm.formState.errors.phone.message}</p>}
                 </div>
                 
@@ -194,7 +248,7 @@ export default function Telecom() {
                   disabled={buyAirtime.isPending} 
                   className="w-full h-16 rounded-2xl bg-primary hover:bg-primary/90 text-white text-lg font-bold shadow-[0_0_20px_rgba(0,135,81,0.3)] mt-6"
                 >
-                  {buyAirtime.isPending ? <Loader2 className="animate-spin w-6 h-6" /> : "Recharge & Earn Shares"}
+                  {buyAirtime.isPending ? <Loader2 className="animate-spin w-6 h-6" /> : `Recharge ${airtimeForSelf ? "My Line" : "Their Line"} & Earn Shares`}
                 </Button>
               </form>
             </Card>
@@ -204,10 +258,23 @@ export default function Telecom() {
             <Card className="p-6 bg-card border-white/5 rounded-3xl shadow-xl">
               <form onSubmit={dataForm.handleSubmit(onDataSubmit)} className="space-y-5">
                 {renderNetworkSelector(dataForm, true)}
+
+                <RecipientToggle forSelf={dataForSelf} onChange={handleDataForSelfChange} />
                 
                 <div className="bg-black/40 rounded-2xl p-4 border border-white/5">
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Phone Number</label>
-                  <Input {...dataForm.register("phone")} placeholder="080..." className="h-12 bg-transparent text-xl font-bold border-none px-0 focus-visible:ring-0 text-white placeholder:text-white/20" />
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
+                    {dataForSelf ? "Your Phone Number" : "Recipient's Phone Number"}
+                  </label>
+                  <Input
+                    id="data-phone"
+                    {...dataForm.register("phone")}
+                    placeholder="080..."
+                    readOnly={dataForSelf && !!user?.phone}
+                    className={`h-12 bg-transparent text-xl font-bold border-none px-0 focus-visible:ring-0 placeholder:text-white/20 ${dataForSelf && user?.phone ? "text-muted-foreground" : "text-foreground"}`}
+                  />
+                  {!dataForSelf && (
+                    <p className="text-[10px] text-accent mt-1 font-medium">Enter the phone number to receive data</p>
+                  )}
                   {dataForm.formState.errors.phone && <p className="text-destructive text-xs mt-1">{dataForm.formState.errors.phone.message}</p>}
                 </div>
                 
@@ -216,10 +283,11 @@ export default function Telecom() {
                   <div className="relative">
                     <select 
                       {...dataForm.register("planCode")}
-                      className="w-full h-12 bg-transparent text-lg font-bold border-none px-0 focus:outline-none focus:ring-0 text-white appearance-none"
+                      className="w-full h-12 bg-transparent text-lg font-bold border-none px-0 focus:outline-none focus:ring-0 text-foreground appearance-none"
                       onChange={(e) => {
                         const plan = dataPlans.find(p => p.code === e.target.value);
                         if (plan) dataForm.setValue("amount", plan.amount);
+                        dataForm.setValue("planCode", e.target.value);
                       }}
                     >
                       <option value="" className="bg-black">Choose a plan...</option>
@@ -242,7 +310,7 @@ export default function Telecom() {
                   disabled={buyData.isPending || !dataForm.watch("planCode")} 
                   className="w-full h-16 rounded-2xl bg-accent hover:bg-accent/90 text-black text-lg font-bold shadow-[0_0_20px_rgba(212,175,55,0.3)] mt-6"
                 >
-                  {buyData.isPending ? <Loader2 className="animate-spin w-6 h-6" /> : "Buy Data & Earn Shares"}
+                  {buyData.isPending ? <Loader2 className="animate-spin w-6 h-6" /> : `Buy Data for ${dataForSelf ? "Myself" : "Someone Else"} & Earn Shares`}
                 </Button>
               </form>
             </Card>

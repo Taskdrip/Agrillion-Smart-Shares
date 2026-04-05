@@ -74,7 +74,7 @@ export default function Shares() {
         </header>
 
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-          {/* Main Trading Card */}
+          {/* Main Exchange Card */}
           <div className="xl:col-span-1 space-y-6">
             <Card className="p-6 bg-card border-white/5 rounded-3xl relative overflow-hidden">
               <div className="absolute -top-10 -right-10 w-40 h-40 bg-primary/10 rounded-full blur-3xl"></div>
@@ -82,22 +82,22 @@ export default function Shares() {
               <div className="flex bg-black/50 p-1 rounded-xl mb-8 border border-white/5">
                 <button 
                   onClick={() => setMode("buy")}
-                  className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${mode === "buy" ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-muted-foreground hover:text-white"}`}
+                  className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${mode === "buy" ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-muted-foreground hover:text-foreground"}`}
                 >
-                  Buy AG Shares
+                  Convert to AG Shares
                 </button>
                 <button 
                   onClick={() => setMode("sell")}
-                  className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${mode === "sell" ? "bg-accent text-black shadow-lg shadow-accent/20" : "text-muted-foreground hover:text-white"}`}
+                  className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${mode === "sell" ? "bg-accent text-black shadow-lg shadow-accent/20" : "text-muted-foreground hover:text-foreground"}`}
                 >
-                  Sell to Naira
+                  Convert to Naira
                 </button>
               </div>
 
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 relative z-10">
                 <div className="bg-black/40 rounded-2xl p-4 border border-white/5">
                   <div className="flex justify-between text-xs mb-3">
-                    <span className="text-muted-foreground font-medium uppercase tracking-wider">{mode === "buy" ? "Pay with Naira" : "Sell AG Shares"}</span>
+                    <span className="text-muted-foreground font-medium uppercase tracking-wider">{mode === "buy" ? "Pay with Naira" : "Convert AG Shares"}</span>
                     <span className="font-bold text-gold">
                       Bal: {mode === "buy" ? "₦ Wallet" : `${balanceInfo?.shares?.toFixed(4) || 0} AG`}
                     </span>
@@ -111,20 +111,20 @@ export default function Shares() {
                       type="number" 
                       step="any"
                       placeholder="0.00"
-                      className="h-12 bg-transparent text-3xl font-display font-bold border-none px-0 focus-visible:ring-0 text-white placeholder:text-white/20" 
+                      className="h-12 bg-transparent text-3xl font-display font-bold border-none px-0 focus-visible:ring-0 text-foreground placeholder:text-white/20" 
                     />
                   </div>
                 </div>
 
                 <div className="flex justify-center -my-3 relative z-20">
-                  <div className="bg-black border border-white/10 rounded-full p-2 text-muted-foreground">
+                  <div className="bg-card border border-border rounded-full p-2 text-muted-foreground">
                     <ArrowRightLeft className="w-5 h-5 rotate-90" />
                   </div>
                 </div>
 
                 <div className="bg-primary/5 rounded-2xl p-4 border border-primary/20">
                   <p className="text-xs text-primary/80 font-medium uppercase tracking-wider mb-2">You will receive approx.</p>
-                  <p className="text-3xl font-display font-bold text-white">
+                  <p className="text-3xl font-display font-bold">
                     {mode === "buy" ? "" : "₦"}
                     {estimatedAmount}
                     {mode === "buy" ? " AG" : ""}
@@ -141,13 +141,15 @@ export default function Shares() {
                   }`}
                   disabled={convertTo.isPending || convertFrom.isPending || amountWatch <= 0}
                 >
-                  {convertTo.isPending || convertFrom.isPending ? <Loader2 className="animate-spin" /> : `${mode === "buy" ? "Buy" : "Sell"} Now`}
+                  {convertTo.isPending || convertFrom.isPending 
+                    ? <Loader2 className="animate-spin" /> 
+                    : `Convert Now`}
                 </Button>
               </form>
             </Card>
 
             <Card className="p-6 bg-card border-white/5 rounded-3xl">
-              <h3 className="font-semibold mb-4 text-white">Your Balances</h3>
+              <h3 className="font-semibold mb-4">Your Balances</h3>
               <div className="space-y-4">
                 <div className="flex justify-between items-center p-4 bg-black/40 rounded-xl border border-white/5">
                   <div className="flex items-center gap-3">
@@ -155,7 +157,7 @@ export default function Shares() {
                       <TrendingUp className="w-5 h-5 text-accent" />
                     </div>
                     <div>
-                      <p className="font-bold text-white text-sm">AG Shares</p>
+                      <p className="font-bold text-sm">AG Shares</p>
                       <p className="text-xs text-muted-foreground">≈ ₦{balanceInfo?.valueInNaira?.toLocaleString() || 0}</p>
                     </div>
                   </div>
@@ -170,7 +172,7 @@ export default function Shares() {
             <Card className="p-6 bg-card border-white/5 rounded-3xl">
               <div className="flex justify-between items-center mb-6">
                 <div>
-                  <h3 className="font-bold text-lg text-white">50-Phase Scarcity Engine</h3>
+                  <h3 className="font-bold text-lg">50-Phase Scarcity Engine</h3>
                   <p className="text-xs text-muted-foreground mt-1">Price automatically increases as shares are sold.</p>
                 </div>
                 <div className="text-right">
@@ -181,7 +183,7 @@ export default function Shares() {
 
               <div className="bg-black/50 p-4 rounded-xl border border-white/5 mb-6">
                 <div className="flex justify-between text-xs mb-2">
-                  <span className="text-white font-medium">Phase {priceInfo?.tier || 1} Progress</span>
+                  <span className="font-medium">Phase {priceInfo?.tier || 1} Progress</span>
                   <span className="text-accent font-bold">{((priceInfo?.totalSold || 0) / 1000000).toFixed(2)}M / 500M</span>
                 </div>
                 <Progress value={priceInfo?.scarcityPercentage || 0} className="h-3 bg-secondary" indicatorColor="bg-gradient-to-r from-primary to-accent" />
@@ -197,8 +199,8 @@ export default function Shares() {
                       key={phase.phase} 
                       className={`p-3 rounded-xl border flex flex-col items-center justify-center text-center transition-all ${
                         isCurrent ? 'bg-accent/20 border-accent text-accent scale-105 shadow-[0_0_15px_rgba(212,175,55,0.2)]' : 
-                        isPast ? 'bg-white/5 border-white/5 text-white/40' : 
-                        'bg-black/40 border-white/5 text-white/60'
+                        isPast ? 'bg-white/5 border-white/5 text-muted-foreground' : 
+                        'bg-black/40 border-white/5 text-muted-foreground'
                       }`}
                     >
                       <span className="text-[10px] uppercase font-bold tracking-wider mb-1">Phase {phase.phase}</span>
@@ -212,7 +214,7 @@ export default function Shares() {
             </Card>
 
             <Card className="p-6 bg-card border-white/5 rounded-3xl">
-              <h3 className="font-semibold mb-4 text-white">Recent Conversions</h3>
+              <h3 className="font-semibold mb-4">Recent Conversions</h3>
               <div className="space-y-2">
                 {historyData?.history && historyData.history.length > 0 ? (
                   historyData.history.slice(0, 5).map(tx => (
@@ -222,12 +224,14 @@ export default function Shares() {
                           <ArrowRightLeft className="w-5 h-5" />
                         </div>
                         <div>
-                          <p className="font-medium text-sm text-white capitalize">{tx.type} Shares</p>
+                          <p className="font-medium text-sm capitalize">
+                            {tx.type === 'buy' ? 'Converted to AG' : tx.type === 'sell' ? 'Converted to Naira' : tx.type} Shares
+                          </p>
                           <p className="text-[10px] text-muted-foreground">{format(new Date(tx.createdAt), 'MMM dd, yyyy HH:mm')}</p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className={`font-bold text-sm ${tx.type === 'buy' || tx.type === 'earn' ? 'text-primary' : 'text-white'}`}>
+                        <p className={`font-bold text-sm ${tx.type === 'buy' || tx.type === 'earn' ? 'text-primary' : ''}`}>
                           {tx.type === 'sell' ? '-' : '+'}{tx.shares.toFixed(4)} AG
                         </p>
                         <p className="text-[10px] text-gold font-semibold">@ ₦{tx.sharePrice}</p>

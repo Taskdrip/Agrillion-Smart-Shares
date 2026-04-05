@@ -32,32 +32,56 @@ const TV_PROVIDERS = [
 
 const TV_PACKAGES: Record<string, Array<{ code: string; label: string; amount: number }>> = {
   dstv: [
-    { code: "dstv-padi",     label: "Padi — ₦2,500/mo",    amount: 2500 },
-    { code: "dstv-yanga",    label: "Yanga — ₦3,500/mo",   amount: 3500 },
-    { code: "dstv-confam",   label: "Confam — ₦7,000/mo",  amount: 7000 },
-    { code: "dstv-compact",  label: "Compact — ₦15,700/mo", amount: 15700 },
-    { code: "dstv-complus",  label: "Compact+ — ₦25,000/mo", amount: 25000 },
-    { code: "dstv-premium",  label: "Premium — ₦37,000/mo", amount: 37000 },
+    { code: "dstv-padi",    label: "Padi — ₦4,400/mo",    amount: 4400 },
+    { code: "dstv-yanga",   label: "Yanga — ₦6,000/mo",   amount: 6000 },
+    { code: "dstv-confam",  label: "Confam — ₦11,000/mo", amount: 11000 },
+    { code: "dstv-compact", label: "Compact — ₦19,000/mo", amount: 19000 },
+    { code: "dstv-complus", label: "Compact+ — ₦30,000/mo", amount: 30000 },
+    { code: "dstv-premium", label: "Premium — ₦44,500/mo (incl. Showmax)", amount: 44500 },
   ],
   gotv: [
-    { code: "gotv-smallie",  label: "Smallie — ₦1,575/mo",  amount: 1575 },
-    { code: "gotv-jinja",    label: "Jinja — ₦2,715/mo",    amount: 2715 },
-    { code: "gotv-jolli",    label: "Jolli — ₦4,115/mo",    amount: 4115 },
-    { code: "gotv-max",      label: "Max — ₦7,600/mo",      amount: 7600 },
-    { code: "gotv-supa",     label: "Supa — ₦12,500/mo",    amount: 12500 },
+    { code: "gotv-smallie", label: "Smallie — ₦1,900/mo (Basic local)",    amount: 1900 },
+    { code: "gotv-jinja",   label: "Jinja — ₦3,900/mo (Sports & Movies)",  amount: 3900 },
+    { code: "gotv-jolli",   label: "Jolli — ₦5,800/mo (Family)",           amount: 5800 },
+    { code: "gotv-max",     label: "Max — ₦8,500/mo (Wide variety)",       amount: 8500 },
+    { code: "gotv-supa",    label: "Supa — ₦11,400/mo (EPL + Premium)",    amount: 11400 },
+    { code: "gotv-supaplus",label: "Supa+ — ₦16,800/mo (Premier League + Kids)", amount: 16800 },
   ],
   startimes: [
-    { code: "startimes-nova",     label: "Nova — ₦1,700/mo",    amount: 1700 },
-    { code: "startimes-basic",    label: "Basic — ₦2,500/mo",   amount: 2500 },
-    { code: "startimes-smart",    label: "Smart — ₦3,800/mo",   amount: 3800 },
-    { code: "startimes-classic",  label: "Classic — ₦5,100/mo", amount: 5100 },
-    { code: "startimes-super",    label: "Super — ₦7,600/mo",   amount: 7600 },
+    { code: "st-nova-dish-mo",    label: "Nova Dish — ₦2,100/month",        amount: 2100 },
+    { code: "st-nova-ant-mo",     label: "Nova Antenna — ₦2,100/month",     amount: 2100 },
+    { code: "st-basic-ant-mo",    label: "Basic Antenna — ₦4,000/month",    amount: 4000 },
+    { code: "st-basic-dish-mo",   label: "Basic Dish — ₦5,100/month",       amount: 5100 },
+    { code: "st-classic-ant-mo",  label: "Classic Antenna — ₦6,000/month",  amount: 6000 },
+    { code: "st-classic-dish-mo", label: "Classic Dish — ₦7,400/month",     amount: 7400 },
+    { code: "st-super-ant-mo",    label: "Super Antenna — ₦9,500/month",    amount: 9500 },
+    { code: "st-super-dish-mo",   label: "Super Dish — ₦9,800/month",       amount: 9800 },
+    { code: "st-global-dish-mo",  label: "Global Dish — ₦21,000/month",     amount: 21000 },
+    { code: "st-chinese-dish-mo", label: "Chinese Dish — ₦21,000/month",    amount: 21000 },
+    { code: "st-nova-ant-wk",     label: "Nova Antenna — ₦700/week",        amount: 700 },
+    { code: "st-nova-dish-wk",    label: "Nova Dish — ₦700/week",           amount: 700 },
+    { code: "st-basic-ant-wk",    label: "Basic Antenna — ₦1,400/week",     amount: 1400 },
+    { code: "st-basic-dish-wk",   label: "Basic Dish — ₦1,700/week",        amount: 1700 },
+    { code: "st-classic-ant-wk",  label: "Classic Antenna — ₦2,000/week",   amount: 2000 },
+    { code: "st-classic-dish-wk", label: "Classic Dish — ₦2,500/week",      amount: 2500 },
+    { code: "st-super-ant-wk",    label: "Super Antenna — ₦3,200/week",     amount: 3200 },
+    { code: "st-super-dish-wk",   label: "Super Dish — ₦3,300/week",        amount: 3300 },
+    { code: "st-global-dish-wk",  label: "Global Dish — ₦7,000/week",       amount: 7000 },
+    { code: "st-shs-wk1",         label: "SHS Weekly — ₦2,800",             amount: 2800 },
+    { code: "st-shs-wk2",         label: "SHS Weekly — ₦4,900",             amount: 4900 },
+    { code: "st-shs-wk3",         label: "SHS Weekly — ₦9,100",             amount: 9100 },
+    { code: "st-shs-mo1",         label: "SHS Monthly — ₦12,000",           amount: 12000 },
+    { code: "st-shs-mo2",         label: "SHS Monthly — ₦19,800",           amount: 19800 },
+    { code: "st-shs-mo3",         label: "SHS Monthly — ₦21,000",           amount: 21000 },
+    { code: "st-shs-mo4",         label: "SHS Monthly — ₦39,000",           amount: 39000 },
   ],
   showmax: [
-    { code: "showmax-mobile",  label: "Mobile — ₦1,200/mo",     amount: 1200 },
-    { code: "showmax-standard", label: "Standard — ₦2,900/mo",  amount: 2900 },
-    { code: "showmax-standard-sports", label: "Standard + Sports — ₦4,700/mo", amount: 4700 },
-    { code: "showmax-mobile-sports",   label: "Mobile + Sports — ₦3,000/mo",  amount: 3000 },
+    { code: "showmax-mobile",        label: "GE Mobile — ₦2,000/mo",                   amount: 2000 },
+    { code: "showmax-all-devices",   label: "GE All Devices — ₦4,500/mo",              amount: 4500 },
+    { code: "showmax-pl-mobile",     label: "Premier League Mobile — ₦3,600/mo",       amount: 3600 },
+    { code: "showmax-mobile-pl",     label: "GE Mobile + PL Mobile — ₦4,500/mo",      amount: 4500 },
+    { code: "showmax-all-pl",        label: "GE All Devices + PL Mobile — ₦6,500/mo", amount: 6500 },
+    { code: "showmax-6mo-all",       label: "GE All Devices — 6 Months ₦17,550",      amount: 17550 },
   ],
 };
 
@@ -73,7 +97,7 @@ export default function Bills() {
   });
 
   const tvForm = useForm({
-    defaultValues: { provider: "dstv", smartcard: "", planCode: "dstv-yanga", amount: 3500 }
+    defaultValues: { provider: "dstv", smartcard: "", planCode: "dstv-yanga", amount: 6000 }
   });
 
   const currentProvider = TV_PROVIDERS.find(p => p.value === selectedProvider)!;
@@ -89,7 +113,8 @@ export default function Bills() {
     }
   };
 
-  const onPackageChange = (code: string) => {
+  const onPackageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const code = e.target.value;
     tvForm.setValue("planCode", code);
     const pkg = packages.find(p => p.code === code);
     if (pkg) tvForm.setValue("amount", pkg.amount);
@@ -118,13 +143,14 @@ export default function Bills() {
   };
 
   const powerAmt = Number(powerForm.watch("amount")) || 0;
+  const tvAmt = Number(tvForm.watch("amount")) || 0;
 
   return (
     <AppLayout>
       <div className="max-w-2xl mx-auto space-y-6 pb-24 md:pb-0">
         <div>
-          <h1 className="text-3xl font-display font-bold text-white">Pay Bills</h1>
-          <p className="text-muted-foreground mt-1">Pay bills and earn AG Shares instantly — up to 10% bonus right now.</p>
+          <h1 className="text-3xl font-display font-bold">Pay Bills</h1>
+          <p className="text-muted-foreground mt-1">Pay bills and earn AG Shares instantly — 1% bonus right now.</p>
         </div>
 
         <Tabs defaultValue="power" className="w-full">
@@ -159,7 +185,7 @@ export default function Bills() {
                   {["prepaid", "postpaid"].map(type => (
                     <label key={type} className="flex items-center gap-2 cursor-pointer">
                       <input type="radio" {...powerForm.register("meterType")} value={type} className="accent-primary w-4 h-4" />
-                      <span className="text-sm font-medium text-white capitalize">{type}</span>
+                      <span className="text-sm font-medium capitalize">{type}</span>
                     </label>
                   ))}
                 </div>
@@ -178,7 +204,7 @@ export default function Bills() {
                     <div>
                       <p className="text-sm text-primary font-bold">You'll earn AG Shares!</p>
                       <p className="text-xs text-primary/80 mt-0.5">
-                        ~{(powerAmt * 0.01).toFixed(2)} AG from 1% discount + up to <span className="font-bold text-gold">{(powerAmt * 0.10).toFixed(2)} AG</span> transaction bonus
+                        ~{(powerAmt * 0.01).toFixed(2)} AG from 1% discount + <span className="font-bold text-gold">{(powerAmt * 0.01).toFixed(2)} AG</span> tx bonus
                       </p>
                     </div>
                   </div>
@@ -229,40 +255,33 @@ export default function Bills() {
                   />
                 </div>
 
-                {/* Package selector */}
+                {/* Package selector dropdown */}
                 <div>
-                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 block">Select Package</label>
-                  <div className="space-y-2">
-                    {packages.map(pkg => {
-                      const isSelected = tvForm.watch("planCode") === pkg.code;
-                      return (
-                        <button
-                          key={pkg.code}
-                          type="button"
-                          onClick={() => onPackageChange(pkg.code)}
-                          className={`w-full flex items-center justify-between p-4 rounded-2xl border-2 transition-all text-left ${
-                            isSelected
-                              ? "border-blue-500 bg-blue-500/10"
-                              : "border-white/5 bg-black/30 hover:bg-white/5 hover:border-white/20"
-                          }`}
-                        >
-                          <span className={`font-semibold text-sm ${isSelected ? "text-white" : "text-white/70"}`}>{pkg.label}</span>
-                          {isSelected && <span className="text-xs text-blue-400 font-bold">Selected</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Select Package</label>
+                  <select
+                    value={tvForm.watch("planCode")}
+                    onChange={onPackageChange}
+                    className="w-full h-14 bg-black/40 border border-white/10 rounded-xl px-4 text-white text-sm"
+                  >
+                    {packages.map(pkg => (
+                      <option key={pkg.code} value={pkg.code} className="bg-black">{pkg.label}</option>
+                    ))}
+                  </select>
                 </div>
 
-                {tvForm.watch("amount") > 0 && (
-                  <div className="bg-blue-900/20 border border-blue-500/20 rounded-2xl p-4 flex items-start gap-3">
-                    <Wifi className="w-5 h-5 text-blue-400 mt-0.5 shrink-0" />
-                    <div>
-                      <p className="text-sm text-blue-300 font-bold">Earn while you subscribe!</p>
-                      <p className="text-xs text-blue-300/70 mt-0.5">
-                        Up to <span className="font-bold text-gold">{(Number(tvForm.watch("amount")) * 0.10).toFixed(2)} AG</span> bonus + discount shares on this purchase
-                      </p>
+                {/* Selected package amount display */}
+                {tvAmt > 0 && (
+                  <div className="bg-blue-900/20 border border-blue-500/20 rounded-2xl p-4 flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <Wifi className="w-5 h-5 text-blue-400 shrink-0" />
+                      <div>
+                        <p className="text-sm text-blue-300 font-bold">Total to pay</p>
+                        <p className="text-xs text-blue-300/70 mt-0.5">
+                          + up to <span className="font-bold text-gold">{(tvAmt * 0.01).toFixed(2)} AG</span> bonus shares
+                        </p>
+                      </div>
                     </div>
+                    <p className="text-2xl font-display font-bold text-gold">₦{tvAmt.toLocaleString()}</p>
                   </div>
                 )}
 
