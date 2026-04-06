@@ -6,3 +6,4 @@ export * from "./referrals";
 export * from "./farms";
 export * from "./spins";
 export * from "./price_history";
+export * from "./next_of_kin";

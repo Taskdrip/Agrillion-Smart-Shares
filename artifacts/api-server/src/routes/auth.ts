@@ -5,6 +5,7 @@ import {
   walletsTable,
   shareBalancesTable,
   referralsTable,
+  nextOfKinTable,
 } from "@workspace/db";
 import { REFERRAL_THRESHOLD, REFERRAL_REWARD } from "../lib/shares.js";
 import { eq, or } from "drizzle-orm";
@@ -196,45 +197,138 @@ router.get("/profile", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
-// Update next of kin
-router.put("/next-of-kin", requireAuth, async (req: AuthRequest, res) => {
+// ── Multi-NOK endpoints ────────────────────────────────────────────────────
+
+// List all next-of-kin
+router.get("/next-of-kin", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const { nokName, nokPhone, nokRelationship } = req.body;
-    if (!nokName || !nokPhone || !nokRelationship) {
-      res.status(400).json({ error: "nokName, nokPhone and nokRelationship are required" });
+    const list = await db
+      .select()
+      .from(nextOfKinTable)
+      .where(eq(nextOfKinTable.userId, req.userId!));
+    res.json({ success: true, nextOfKin: list });
+  } catch (err) {
+    req.log.error({ err }, "List next of kin failed");
+    res.status(500).json({ error: "Failed to fetch next of kin" });
+  }
+});
+
+// Add a new next-of-kin
+router.post("/next-of-kin", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const { name, phone, email, relationship, sharePercentage } = req.body;
+    if (!name || !phone || !relationship) {
+      res.status(400).json({ error: "name, phone, and relationship are required" });
       return;
     }
-    await db
-      .update(usersTable)
-      .set({ nokName, nokPhone, nokRelationship })
-      .where(eq(usersTable.id, req.userId!));
-    res.json({ success: true, message: "Next of kin updated successfully" });
+    // Validate total percentage stays ≤ 100
+    const existing = await db
+      .select()
+      .from(nextOfKinTable)
+      .where(eq(nextOfKinTable.userId, req.userId!));
+    const totalPct = existing.reduce((s, n) => s + n.sharePercentage, 0);
+    const newPct = Number(sharePercentage) || 0;
+    if (totalPct + newPct > 100) {
+      res.status(400).json({ error: `Total share percentage cannot exceed 100%. Current: ${totalPct}%` });
+      return;
+    }
+    const [inserted] = await db
+      .insert(nextOfKinTable)
+      .values({
+        userId: req.userId!,
+        name,
+        phone,
+        email: email || null,
+        relationship,
+        sharePercentage: newPct,
+      })
+      .returning();
+    res.json({ success: true, nextOfKin: inserted });
+  } catch (err) {
+    req.log.error({ err }, "Add next of kin failed");
+    res.status(500).json({ error: "Failed to add next of kin" });
+  }
+});
+
+// Update a next-of-kin entry
+router.put("/next-of-kin/:id", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const { name, phone, email, relationship, sharePercentage } = req.body;
+    if (!name || !phone || !relationship) {
+      res.status(400).json({ error: "name, phone, and relationship are required" });
+      return;
+    }
+    // Ensure this NOK belongs to the user
+    const existing = await db
+      .select()
+      .from(nextOfKinTable)
+      .where(eq(nextOfKinTable.userId, req.userId!));
+    const target = existing.find(n => n.id === id);
+    if (!target) {
+      res.status(404).json({ error: "Next of kin not found" });
+      return;
+    }
+    // Validate total percentage
+    const totalPct = existing.filter(n => n.id !== id).reduce((s, n) => s + n.sharePercentage, 0);
+    const newPct = Number(sharePercentage) || 0;
+    if (totalPct + newPct > 100) {
+      res.status(400).json({ error: `Total share percentage cannot exceed 100%. Remaining: ${100 - totalPct}%` });
+      return;
+    }
+    const [updated] = await db
+      .update(nextOfKinTable)
+      .set({ name, phone, email: email || null, relationship, sharePercentage: newPct })
+      .where(eq(nextOfKinTable.id, id))
+      .returning();
+    res.json({ success: true, nextOfKin: updated });
   } catch (err) {
     req.log.error({ err }, "Update next of kin failed");
     res.status(500).json({ error: "Failed to update next of kin" });
   }
 });
 
-// Transfer shares to next of kin
+// Delete a next-of-kin entry
+router.delete("/next-of-kin/:id", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const id = parseInt(req.params.id);
+    const existing = await db
+      .select()
+      .from(nextOfKinTable)
+      .where(eq(nextOfKinTable.userId, req.userId!));
+    const target = existing.find(n => n.id === id);
+    if (!target) {
+      res.status(404).json({ error: "Next of kin not found" });
+      return;
+    }
+    await db.delete(nextOfKinTable).where(eq(nextOfKinTable.id, id));
+    res.json({ success: true, message: "Next of kin removed" });
+  } catch (err) {
+    req.log.error({ err }, "Delete next of kin failed");
+    res.status(500).json({ error: "Failed to delete next of kin" });
+  }
+});
+
+// Transfer shares to a specific next-of-kin
 router.post("/transfer-shares", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const { sharesAmount } = req.body;
+    const { sharesAmount, nokId } = req.body;
     if (!sharesAmount || sharesAmount <= 0) {
       res.status(400).json({ error: "sharesAmount must be greater than 0" });
       return;
     }
-    const users = await db
+    // Fetch NOK list for the user
+    const nokList = await db
       .select()
-      .from(usersTable)
-      .where(eq(usersTable.id, req.userId!))
-      .limit(1);
-    if (users.length === 0) {
-      res.status(404).json({ error: "User not found" });
+      .from(nextOfKinTable)
+      .where(eq(nextOfKinTable.userId, req.userId!));
+    if (nokList.length === 0) {
+      res.status(400).json({ error: "Please add at least one next of kin first" });
       return;
     }
-    const user = users[0];
-    if (!user.nokName || !user.nokPhone) {
-      res.status(400).json({ error: "Please set your next of kin first" });
+    let recipient = nokId ? nokList.find(n => n.id === Number(nokId)) : nokList[0];
+    if (!recipient) {
+      res.status(404).json({ error: "Next of kin not found" });
       return;
     }
     const shareBalances = await db
@@ -251,12 +345,11 @@ router.post("/transfer-shares", requireAuth, async (req: AuthRequest, res) => {
       .update(shareBalancesTable)
       .set({ shares: String(currentShares - sharesAmount) })
       .where(eq(shareBalancesTable.userId, req.userId!));
-    // In production this would notify the NOK; for now we just record the transfer
     res.json({
       success: true,
-      message: `${sharesAmount} AG Shares queued for transfer to ${user.nokName} (${user.nokPhone})`,
+      message: `${sharesAmount} AG Shares queued for transfer to ${recipient.name} (${recipient.phone})`,
       sharesTransferred: sharesAmount,
-      recipient: user.nokName,
+      recipient: recipient.name,
     });
   } catch (err) {
     req.log.error({ err }, "Transfer shares to NOK failed");
