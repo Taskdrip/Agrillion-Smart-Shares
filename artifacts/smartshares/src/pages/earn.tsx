@@ -9,6 +9,8 @@ import {
   useAddNextOfKin,
   useDeleteNextOfKin,
   useTransferSharesToNokById,
+  useGetShareBalance,
+  useGetSharePrice,
   type NextOfKinEntry,
 } from "@workspace/api-client-react";
 import { AppLayout } from "@/components/layout/app-layout";
@@ -17,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Users, Copy, CheckCircle2, HeartHandshake, Shield, Zap, Plus, Trash2, ArrowRightLeft, UserCheck } from "lucide-react";
+import { Loader2, Users, Copy, CheckCircle2, HeartHandshake, Shield, Zap, Plus, Trash2, ArrowRightLeft, UserCheck, Banknote, AlertCircle } from "lucide-react";
 
 const refSchema = z.object({ code: z.string().min(3) });
 
@@ -47,17 +49,33 @@ const RELATIONSHIP_OPTIONS = [
   "Grandparent", "Uncle/Aunt", "Nephew/Niece", "Cousin", "Friend", "Other",
 ];
 
+const COMPANY_ACCOUNT = {
+  bank: "First Bank of Nigeria",
+  accountName: "Agrillion Global LLC",
+  accountNumber: "3012345678",
+  sortCode: "011151003",
+};
+
 export default function Earn() {
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const { data: refStats } = useGetReferralStats();
   const { data: nokList = [], refetch: refetchNok } = useListNextOfKin();
+  const { data: shareBalance } = useGetShareBalance();
+  const { data: sharePrice } = useGetSharePrice();
   const applyRef = useApplyReferral();
   const addNok = useAddNextOfKin();
   const deleteNok = useDeleteNextOfKin();
   const transferNok = useTransferSharesToNokById();
+
+  const copyField = (value: string, field: string) => {
+    navigator.clipboard.writeText(value);
+    setCopiedField(field);
+    setTimeout(() => setCopiedField(null), 2000);
+  };
 
   const refForm = useForm({ resolver: zodResolver(refSchema), defaultValues: { code: "" } });
   const nokForm = useForm<z.infer<typeof nokSchema>>({ resolver: zodResolver(nokSchema) });
@@ -118,6 +136,13 @@ export default function Earn() {
   };
 
   const totalPct = nokList.reduce((s, n) => s + n.sharePercentage, 0);
+
+  // Fund withdrawal calculations
+  const sharesOwned = Number(shareBalance?.balance ?? 0);
+  const pricePerShare = Number(sharePrice?.price ?? 0);
+  const grossValue = sharesOwned * pricePerShare;
+  const adminFee = grossValue * 0.10;
+  const netWithdrawal = grossValue - adminFee;
 
   return (
     <AppLayout>
@@ -389,6 +414,88 @@ export default function Earn() {
                   </form>
                 </Card>
               )}
+
+              {/* ── Fund Withdrawal Section ─────────────────────────────── */}
+              <Card className="p-6 bg-gradient-to-br from-amber-900/10 to-card border-amber-500/20 rounded-3xl">
+                <div className="flex items-center gap-3 mb-6">
+                  <div className="bg-amber-500/20 p-2 rounded-xl text-amber-400">
+                    <Banknote className="w-6 h-6" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-display font-bold">Fund Withdrawal</h3>
+                    <p className="text-sm text-muted-foreground">Cash out your AG Shares value to your bank account.</p>
+                  </div>
+                </div>
+
+                {/* Value Breakdown */}
+                <div className="bg-muted/40 rounded-2xl p-4 space-y-3 mb-6 border border-border">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">Your Holdings Breakdown</h4>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">AG Shares Balance</span>
+                    <span className="font-bold">{sharesOwned.toLocaleString(undefined, { maximumFractionDigits: 4 })} AG</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Current Phase Price</span>
+                    <span className="font-bold">₦{pricePerShare.toLocaleString()}/share</span>
+                  </div>
+                  <div className="border-t border-border pt-3 flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">Gross Value</span>
+                    <span className="font-bold text-foreground">₦{grossValue.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="flex items-center justify-between text-red-400">
+                    <span className="text-sm font-medium">Admin Fee (10%)</span>
+                    <span className="font-bold">− ₦{adminFee.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                  </div>
+                  <div className="border-t border-border pt-3 flex items-center justify-between">
+                    <span className="text-sm font-semibold text-green-400">Net Withdrawal Amount</span>
+                    <span className="text-xl font-display font-bold text-green-400">₦{netWithdrawal.toLocaleString(undefined, { maximumFractionDigits: 2 })}</span>
+                  </div>
+                </div>
+
+                {/* Company Account Details */}
+                <div className="space-y-3 mb-6">
+                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Company Account Details</h4>
+                  <p className="text-xs text-muted-foreground">Transfer your withdrawal request payment to the account below. Include your AGID in the transfer narration.</p>
+
+                  {[
+                    { label: "Bank Name", value: COMPANY_ACCOUNT.bank },
+                    { label: "Account Name", value: COMPANY_ACCOUNT.accountName },
+                    { label: "Account Number", value: COMPANY_ACCOUNT.accountNumber },
+                    { label: "Sort Code", value: COMPANY_ACCOUNT.sortCode },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="flex items-center justify-between bg-muted/40 rounded-xl px-4 py-3 border border-border">
+                      <div>
+                        <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide">{label}</p>
+                        <p className="font-bold text-sm mt-0.5">{value}</p>
+                      </div>
+                      <button
+                        onClick={() => copyField(value, label)}
+                        className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted transition-all"
+                        title={`Copy ${label}`}
+                      >
+                        {copiedField === label ? (
+                          <CheckCircle2 className="w-4 h-4 text-green-400" />
+                        ) : (
+                          <Copy className="w-4 h-4" />
+                        )}
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Notice */}
+                <div className="flex items-start gap-3 bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4">
+                  <AlertCircle className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                  <div className="text-xs text-muted-foreground space-y-1">
+                    <p className="font-semibold text-amber-400">Withdrawal Process</p>
+                    <p>1. Send your withdrawal request to <span className="font-semibold text-foreground">support@agsmartshares.ng</span> with your AGID.</p>
+                    <p>2. Our team will verify your identity and share balance within <span className="font-semibold text-foreground">3–5 business days</span>.</p>
+                    <p>3. A 10% administrative fee is deducted from the gross value of your AG Shares.</p>
+                    <p>4. The net amount is paid to your registered bank account.</p>
+                  </div>
+                </div>
+              </Card>
+
             </div>
           </TabsContent>
         </Tabs>
