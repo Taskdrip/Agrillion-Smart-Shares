@@ -106,6 +106,7 @@ router.post("/register", async (req, res) => {
       token,
       user: {
         id: user.id,
+        agId: `AG-${String(user.id).padStart(6, '0')}`,
         name: user.name,
         email: user.email,
         phone: user.phone,
@@ -150,6 +151,7 @@ router.post("/login", async (req, res) => {
       token,
       user: {
         id: user.id,
+        agId: `AG-${String(user.id).padStart(6, '0')}`,
         name: user.name,
         email: user.email,
         phone: user.phone,
@@ -181,6 +183,7 @@ router.get("/profile", requireAuth, async (req: AuthRequest, res) => {
     const user = users[0];
     res.json({
       id: user.id,
+      agId: `AG-${String(user.id).padStart(6, '0')}`,
       name: user.name,
       email: user.email,
       phone: user.phone,

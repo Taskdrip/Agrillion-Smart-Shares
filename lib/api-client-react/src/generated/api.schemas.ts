@@ -36,6 +36,7 @@ export interface LoginRequest {
 
 export interface UserProfile {
   id: number;
+  agId: string;
   name: string;
   email?: string;
   phone?: string;

@@ -9,6 +9,7 @@ import {
   useGetShareDemand
 } from "@workspace/api-client-react";
 import { AppLayout } from "@/components/layout/app-layout";
+import { useAuth } from "@/lib/auth-provider";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -17,6 +18,8 @@ import { format } from "date-fns";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
 export default function Dashboard() {
+  const { user } = useAuth();
+  const agId = user?.agId || (user?.id ? `AG-${String(user.id).padStart(6, '0')}` : null);
   const { data: wallet } = useGetWallet();
   const { data: shareBalance } = useGetShareBalance();
   const { data: sharePrice } = useGetSharePrice();
@@ -45,9 +48,16 @@ export default function Dashboard() {
       <div className="space-y-6 pb-20 md:pb-0">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-white">Exchange</h1>
+            <h1 className="text-3xl md:text-4xl font-display font-bold text-white">Spend and Earn AG Shares</h1>
             <p className="text-muted-foreground mt-1">Welcome back. Your wealth engine is running.</p>
           </div>
+          {agId && (
+            <div className="flex items-center gap-2 bg-black/40 border border-gold/20 rounded-2xl px-4 py-2 self-start md:self-auto">
+              <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Member ID</span>
+              <span className="font-mono font-bold text-gold text-sm tracking-widest">{agId}</span>
+            </div>
+          )}
         </header>
 
         {/* Top Metric Cards (Wallet, Shares, Mining) */}
@@ -88,7 +98,7 @@ export default function Dashboard() {
               </div>
               <Link href="/shares">
                 <Button size="sm" className="bg-black text-gold hover:bg-black/90 rounded-xl px-6">
-                  Trade
+                  Earn
                 </Button>
               </Link>
             </div>

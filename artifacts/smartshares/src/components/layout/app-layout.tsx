@@ -99,6 +99,9 @@ export function AppLayout({ children }: AppLayoutProps) {
             <div className="flex-1 overflow-hidden">
               <p className="text-sm font-semibold truncate">{user?.name}</p>
               <p className="text-xs text-muted-foreground truncate">{user?.email || user?.phone}</p>
+              <p className="text-[10px] font-mono font-bold text-gold/80 tracking-widest mt-0.5">
+                {user?.agId || (user?.id ? `AG-${String(user.id).padStart(6, '0')}` : "")}
+              </p>
             </div>
           </div>
           <Button variant="ghost" className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive mt-2 rounded-xl" onClick={logout}>
