@@ -30,17 +30,26 @@ import {
 
 declare global {
   interface Window {
-    PaystackPop: new () => {
+    // Paystack inline v2 (constructor-based)
+    PaystackPop: (new () => {
       newTransaction: (config: {
         key: string;
         email: string;
         amount: number;
         ref?: string;
-        currency?: string;
-        label?: string;
         onSuccess?: (transaction: { reference: string; status: string }) => void;
         onCancel?: () => void;
       }) => void;
+    }) & {
+      // Paystack inline v1 (object-based fallback)
+      setup?: (config: {
+        key: string;
+        email: string;
+        amount: number;
+        ref?: string;
+        callback?: (response: { reference: string }) => void;
+        onClose?: () => void;
+      }) => { openIframe: () => void };
     };
     FlutterwaveCheckout: (config: {
       public_key: string;
@@ -166,73 +175,122 @@ export default function WalletPage() {
 
   const walletBalance = wallet?.balance || 0;
 
-  // ── Paystack (inline popup v2) ────────────────────────────────────────────
+  // ── Shared: verify Paystack reference after popup or redirect-back ────────
+  const verifyPaystack = React.useCallback(async (reference: string, paidAmount?: number) => {
+    const currentToken = localStorage.getItem("auth_token");
+    try {
+      const verifyRes = await fetch(`${API_BASE}/payments/paystack/verify`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentToken}` },
+        body: JSON.stringify({ reference }),
+      });
+      const verifyData = await verifyRes.json();
+      if (verifyRes.ok && !verifyData.error) {
+        toast({
+          title: "Wallet Funded!",
+          description: `₦${Number(verifyData.amount || paidAmount || 0).toLocaleString()} added to your wallet.`,
+        });
+        setActiveModal(null);
+        fundForm.reset();
+        refetch();
+      } else {
+        throw new Error(verifyData.error || "Verification failed");
+      }
+    } catch {
+      toast({ title: "Payment received", description: "Your balance will update shortly." });
+      setActiveModal(null);
+      setTimeout(() => refetch(), 3000);
+    }
+  }, [toast, fundForm, refetch]);
+
+  // ── Auto-verify on redirect-back from Paystack hosted checkout ─────────────
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const paystackVerify = params.get("paystack_verify");
+    const reference = params.get("trxref") || params.get("reference");
+    if (!paystackVerify || !reference) return;
+    // Strip query params immediately to prevent re-trigger on refresh
+    window.history.replaceState({}, "", window.location.pathname);
+    verifyPaystack(reference);
+  }, [verifyPaystack]);
+
+  // ── Paystack: popup (v2/v1) with hosted-checkout fallback ─────────────────
   const onPayWithPaystack = async () => {
     const amount = Number(fundForm.getValues("amount"));
     if (!amount || amount < 100) {
       toast({ title: "Invalid amount", description: "Minimum deposit is ₦100", variant: "destructive" });
       return;
     }
-    if (!window.PaystackPop) {
-      toast({ title: "Paystack not ready", description: "Please refresh the page and try again.", variant: "destructive" });
-      return;
-    }
 
     setPaystackLoading(true);
     try {
-      // Step 1: Backend initialises the transaction → get access_code + reference
       const email = user?.email || `user${user?.id}@agsmartshares.ng`;
+      // Provide a callback URL so Paystack can redirect back if the popup is used in hosted mode
+      const callbackUrl = `${window.location.origin}${window.location.pathname}?paystack_verify=1`;
+
       const initRes = await fetch(`${API_BASE}/payments/paystack/initiate`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ amount, email }),
+        body: JSON.stringify({ amount, email, callbackUrl }),
       });
       const initData = await initRes.json();
       if (!initRes.ok) throw new Error(initData.error || "Could not initiate payment");
 
-      const { reference, publicKey } = initData;
+      const { reference, publicKey, authorizationUrl } = initData;
       const amountKobo = Math.round(amount * 100);
 
-      setPaystackLoading(false); // release spinner before popup
+      // ── Try Paystack inline popup ──────────────────────────────────────────
+      if (window.PaystackPop) {
+        setPaystackLoading(false);
+        let popupOpened = false;
 
-      // Step 2: Open Paystack inline popup (v2 requires new PaystackPop())
-      const popup = new window.PaystackPop();
-      popup.newTransaction({
-        key: publicKey,
-        email,
-        amount: amountKobo,
-        ref: reference,
-        currency: "NGN",
-        label: "AG Smart Shares Wallet",
-        onSuccess: async (transaction) => {
-          try {
-            const verifyRes = await fetch(`${API_BASE}/payments/paystack/verify`, {
-              method: "POST",
-              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-              body: JSON.stringify({ reference: transaction.reference || reference }),
+        try {
+          // v2: PaystackPop is a constructor
+          if (typeof window.PaystackPop === "function") {
+            const popup = new window.PaystackPop();
+            popup.newTransaction({
+              key: publicKey,
+              email,
+              amount: amountKobo,
+              ref: reference,
+              onSuccess: (txn) => verifyPaystack(txn.reference || reference, amount),
+              onCancel: () =>
+                toast({ title: "Payment cancelled", description: "No funds were deducted.", variant: "destructive" }),
             });
-            const verifyData = await verifyRes.json();
-            if (verifyRes.ok && !verifyData.error) {
-              toast({
-                title: "Wallet Funded!",
-                description: `₦${Number(verifyData.amount || amount).toLocaleString()} added to your wallet.`,
-              });
-              setActiveModal(null);
-              fundForm.reset();
-              refetch();
-            } else {
-              throw new Error(verifyData.error || "Verification failed");
-            }
-          } catch {
-            toast({ title: "Payment received", description: "Your balance will update shortly." });
-            setActiveModal(null);
-            setTimeout(() => refetch(), 3000);
+            popupOpened = true;
           }
-        },
-        onCancel: () => {
-          toast({ title: "Payment cancelled", description: "No funds were deducted.", variant: "destructive" });
-        },
-      });
+        } catch {
+          // v2 failed, try v1
+        }
+
+        if (!popupOpened && typeof window.PaystackPop.setup === "function") {
+          // v1: PaystackPop.setup({...}).openIframe()
+          try {
+            const handler = window.PaystackPop.setup({
+              key: publicKey,
+              email,
+              amount: amountKobo,
+              ref: reference,
+              callback: (response) => verifyPaystack(response.reference || reference, amount),
+              onClose: () =>
+                toast({ title: "Payment cancelled", description: "No funds were deducted.", variant: "destructive" }),
+            });
+            handler.openIframe();
+            popupOpened = true;
+          } catch {
+            // v1 also failed
+          }
+        }
+
+        if (popupOpened) return;
+      }
+
+      // ── Fallback: redirect to Paystack hosted checkout ─────────────────────
+      // (also the path when PaystackPop is not available)
+      toast({ title: "Redirecting to Paystack…", description: "You'll be brought back after payment." });
+      setTimeout(() => {
+        window.location.href = authorizationUrl;
+      }, 800);
     } catch (e: any) {
       setPaystackLoading(false);
       toast({ title: "Payment failed", description: e.message, variant: "destructive" });

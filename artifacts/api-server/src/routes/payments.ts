@@ -23,16 +23,34 @@ router.get("/config", requireAuth, (_req, res) => {
 
 // ─── PAYSTACK ────────────────────────────────────────────────────────────────
 
-// Generate a signed reference for the client (no Paystack API call needed)
 router.post("/paystack/initiate", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const { amount, email } = req.body;
+    const { amount, email, callbackUrl } = req.body;
     if (!amount || Number(amount) < 100) {
       res.status(400).json({ error: "Minimum deposit is ₦100" });
       return;
     }
+    if (!PAYSTACK_SECRET) {
+      res.status(500).json({ error: "Paystack is not configured on the server." });
+      return;
+    }
     const reference = `PSAG-${Date.now()}-${req.userId}`;
     const amountKobo = Math.round(Number(amount) * 100);
+
+    const body: Record<string, unknown> = {
+      email: email || `user${req.userId}@agsmartshares.ng`,
+      amount: amountKobo,
+      reference,
+      currency: "NGN",
+      channels: ["card", "bank", "ussd", "qr", "mobile_money", "bank_transfer"],
+      metadata: {
+        userId: req.userId,
+        custom_fields: [
+          { display_name: "Platform", variable_name: "platform", value: "AG Smart Shares" },
+        ],
+      },
+    };
+    if (callbackUrl) body.callback_url = callbackUrl;
 
     const response = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
@@ -40,17 +58,7 @@ router.post("/paystack/initiate", requireAuth, async (req: AuthRequest, res) => 
         Authorization: `Bearer ${PAYSTACK_SECRET}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        email: email || `user${req.userId}@agsmartshares.ng`,
-        amount: amountKobo,
-        reference,
-        metadata: {
-          userId: req.userId,
-          custom_fields: [
-            { display_name: "Platform", variable_name: "platform", value: "AG Smart Shares" },
-          ],
-        },
-      }),
+      body: JSON.stringify(body),
     });
 
     const data = (await response.json()) as any;
