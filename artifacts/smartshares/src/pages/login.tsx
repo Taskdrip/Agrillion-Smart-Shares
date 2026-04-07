@@ -62,7 +62,12 @@ export default function Login() {
             </div>
             <h1 className="text-3xl font-display font-bold text-gold tracking-tight">AG Smart Shares</h1>
             <p className="text-muted-foreground mt-2 text-sm uppercase tracking-widest font-semibold">Agrillion Global LLC</p>
-            <p className="text-sm mt-3 text-white/60">Turn discounts to assets</p>
+            <p className="text-base mt-3 font-semibold tracking-wide">
+              Turn Your{" "}
+              <span className="text-gold font-extrabold text-lg drop-shadow-[0_0_8px_rgba(212,175,55,0.7)] uppercase tracking-widest">Discounts</span>
+              {" "}Into{" "}
+              <span className="text-primary font-extrabold text-lg drop-shadow-[0_0_8px_rgba(0,135,81,0.7)] uppercase tracking-widest">Assets</span>
+            </p>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
