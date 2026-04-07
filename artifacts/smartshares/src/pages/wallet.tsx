@@ -32,21 +32,30 @@ import {
 declare global {
   interface Window {
     PaystackPop: {
-      new (): {
-        resumeTransaction: (
-          accessCode: string,
-          callbacks: {
-            onSuccess?: (transaction: { reference: string }) => void;
-            onCancel?: () => void;
-            onLoad?: (response: any) => void;
-          }
-        ) => void;
-      };
+      newTransaction: (config: {
+        key: string;
+        email: string;
+        amount: number;
+        ref: string;
+        currency?: string;
+        label?: string;
+        onSuccess?: (transaction: { reference: string; status: string }) => void;
+        onClose?: () => void;
+        onError?: (error: { message: string }) => void;
+      }) => void;
     };
   }
 }
 
 const API_BASE = "/api";
+
+async function loadPaystackKey(token: string | null): Promise<string> {
+  const res = await fetch(`${API_BASE}/payments/config`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  const data = await res.json();
+  return data.paystackPublicKey || "";
+}
 
 // ── Nigerian banks ────────────────────────────────────────────────────────────
 const NIGERIAN_BANKS = [
@@ -147,23 +156,32 @@ export default function WalletPage() {
       toast({ title: "Invalid amount", description: "Minimum deposit is ₦100", variant: "destructive" });
       return;
     }
+
+    if (!window.PaystackPop) {
+      toast({ title: "Paystack not ready", description: "Please refresh the page and try again.", variant: "destructive" });
+      return;
+    }
+
     setPaystackLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/payments/paystack/initiate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ amount, email: user?.email || `user${user?.id}@agsmartshares.ng` }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.accessCode) throw new Error(data.error || "Could not initiate payment");
+      // Load the public key securely from the backend
+      const publicKey = await loadPaystackKey(token);
+      if (!publicKey) throw new Error("Payment configuration not available. Please try again.");
 
-      const { accessCode, reference } = data;
-      if (!window.PaystackPop) {
-        toast({ title: "Paystack not loaded", description: "Please refresh and try again.", variant: "destructive" });
-        return;
-      }
-      const popup = new window.PaystackPop();
-      popup.resumeTransaction(accessCode, {
+      // Generate a unique reference on the client side
+      const reference = `PSAG-${Date.now()}-${user?.id}`;
+      const email = user?.email || `user${user?.id}@agsmartshares.ng`;
+      const amountKobo = Math.round(amount * 100); // Paystack expects kobo
+
+      setPaystackLoading(false); // release loading before popup opens
+
+      window.PaystackPop.newTransaction({
+        key: publicKey,
+        email,
+        amount: amountKobo,
+        ref: reference,
+        currency: "NGN",
+        label: "AG Smart Shares Wallet",
         onSuccess: async (transaction) => {
           try {
             const verifyRes = await fetch(`${API_BASE}/payments/paystack/verify`, {
@@ -172,7 +190,7 @@ export default function WalletPage() {
               body: JSON.stringify({ reference: transaction.reference || reference }),
             });
             const verifyData = await verifyRes.json();
-            if (verifyRes.ok) {
+            if (verifyRes.ok && !verifyData.error) {
               toast({
                 title: "Wallet Funded!",
                 description: `₦${Number(verifyData.amount || amount).toLocaleString()} added to your wallet.`,
@@ -181,22 +199,32 @@ export default function WalletPage() {
               fundForm.reset();
               refetch();
             } else {
-              throw new Error(verifyData.error);
+              throw new Error(verifyData.error || "Verification failed");
             }
-          } catch {
-            toast({ title: "Payment received — verifying", description: "Balance will update shortly." });
+          } catch (err: any) {
+            // Payment went through — show soft message, webhook will cover it
+            toast({
+              title: "Payment received",
+              description: "Your payment was received and your balance will update shortly.",
+            });
             setActiveModal(null);
-            refetch();
+            setTimeout(() => refetch(), 3000);
           }
         },
-        onCancel: () => {
-          toast({ title: "Payment cancelled", description: "No charge was made.", variant: "destructive" });
+        onClose: () => {
+          toast({ title: "Payment cancelled", description: "No funds were deducted.", variant: "destructive" });
+        },
+        onError: (error) => {
+          toast({
+            title: "Payment error",
+            description: error?.message || "Something went wrong with the payment. Please try again.",
+            variant: "destructive",
+          });
         },
       });
     } catch (e: any) {
-      toast({ title: "Payment failed", description: e.message, variant: "destructive" });
-    } finally {
       setPaystackLoading(false);
+      toast({ title: "Payment failed", description: e.message, variant: "destructive" });
     }
   };
 

@@ -8,12 +8,18 @@ import { requireAuth, type AuthRequest } from "../lib/auth.js";
 const router = Router();
 
 const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY || "";
+const PAYSTACK_PUBLIC = process.env.PAYSTACK_PUBLIC_KEY || "";
 const FLW_SECRET = process.env.FLW_SECRET_KEY || "FLWSECK_TEST-mock";
 const FLW_PUBLIC = process.env.FLW_PUBLIC_KEY || "FLWPUBK_TEST-mock";
 
+// ─── Config (safe to expose public key) ──────────────────────────────────────
+router.get("/config", requireAuth, (_req, res) => {
+  res.json({ paystackPublicKey: PAYSTACK_PUBLIC });
+});
+
 // ─── PAYSTACK ────────────────────────────────────────────────────────────────
 
-// 1. Initialize a Paystack transaction → returns access_code + reference
+// Generate a signed reference for the client (no Paystack API call needed)
 router.post("/paystack/initiate", requireAuth, async (req: AuthRequest, res) => {
   try {
     const { amount, email } = req.body;
