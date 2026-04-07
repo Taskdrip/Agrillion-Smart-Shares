@@ -30,19 +30,35 @@ import {
 
 declare global {
   interface Window {
-    PaystackPop: {
+    PaystackPop: new () => {
       newTransaction: (config: {
         key: string;
         email: string;
         amount: number;
-        ref: string;
+        ref?: string;
         currency?: string;
         label?: string;
         onSuccess?: (transaction: { reference: string; status: string }) => void;
-        onClose?: () => void;
-        onError?: (error: { message: string }) => void;
+        onCancel?: () => void;
       }) => void;
     };
+    FlutterwaveCheckout: (config: {
+      public_key: string;
+      tx_ref: string;
+      amount: number;
+      currency: string;
+      payment_options?: string;
+      customer: { email: string; phone_number?: string; name: string };
+      customizations?: { title?: string; description?: string; logo?: string };
+      callback: (data: {
+        transaction_id: number;
+        tx_ref: string;
+        flw_ref: string;
+        status: string;
+        amount: number;
+      }) => void;
+      onclose: () => void;
+    }) => void;
   }
 }
 
@@ -150,14 +166,13 @@ export default function WalletPage() {
 
   const walletBalance = wallet?.balance || 0;
 
-  // ── Paystack ──────────────────────────────────────────────────────────────
+  // ── Paystack (inline popup v2) ────────────────────────────────────────────
   const onPayWithPaystack = async () => {
     const amount = Number(fundForm.getValues("amount"));
     if (!amount || amount < 100) {
       toast({ title: "Invalid amount", description: "Minimum deposit is ₦100", variant: "destructive" });
       return;
     }
-
     if (!window.PaystackPop) {
       toast({ title: "Paystack not ready", description: "Please refresh the page and try again.", variant: "destructive" });
       return;
@@ -165,17 +180,24 @@ export default function WalletPage() {
 
     setPaystackLoading(true);
     try {
-      const { paystackPublicKey: publicKey } = await loadPaymentConfig(token);
-      if (!publicKey) throw new Error("Payment configuration not available. Please try again.");
-
-      // Generate a unique reference on the client side
-      const reference = `PSAG-${Date.now()}-${user?.id}`;
+      // Step 1: Backend initialises the transaction → get access_code + reference
       const email = user?.email || `user${user?.id}@agsmartshares.ng`;
-      const amountKobo = Math.round(amount * 100); // Paystack expects kobo
+      const initRes = await fetch(`${API_BASE}/payments/paystack/initiate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ amount, email }),
+      });
+      const initData = await initRes.json();
+      if (!initRes.ok) throw new Error(initData.error || "Could not initiate payment");
 
-      setPaystackLoading(false); // release loading before popup opens
+      const { reference, publicKey } = initData;
+      const amountKobo = Math.round(amount * 100);
 
-      window.PaystackPop.newTransaction({
+      setPaystackLoading(false); // release spinner before popup
+
+      // Step 2: Open Paystack inline popup (v2 requires new PaystackPop())
+      const popup = new window.PaystackPop();
+      popup.newTransaction({
         key: publicKey,
         email,
         amount: amountKobo,
@@ -201,25 +223,14 @@ export default function WalletPage() {
             } else {
               throw new Error(verifyData.error || "Verification failed");
             }
-          } catch (err: any) {
-            // Payment went through — show soft message, webhook will cover it
-            toast({
-              title: "Payment received",
-              description: "Your payment was received and your balance will update shortly.",
-            });
+          } catch {
+            toast({ title: "Payment received", description: "Your balance will update shortly." });
             setActiveModal(null);
             setTimeout(() => refetch(), 3000);
           }
         },
-        onClose: () => {
+        onCancel: () => {
           toast({ title: "Payment cancelled", description: "No funds were deducted.", variant: "destructive" });
-        },
-        onError: (error) => {
-          toast({
-            title: "Payment error",
-            description: error?.message || "Something went wrong with the payment. Please try again.",
-            variant: "destructive",
-          });
         },
       });
     } catch (e: any) {
@@ -228,65 +239,68 @@ export default function WalletPage() {
     }
   };
 
-  // ── Flutterwave redirect-back auto-verify ────────────────────────────────
-  React.useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const transactionId = params.get("transaction_id");
-    const txRef = params.get("tx_ref");
-    const status = params.get("status");
-    if (!transactionId || status !== "successful") return;
-
-    // Clean the URL immediately so refresh doesn't re-trigger
-    window.history.replaceState({}, "", window.location.pathname);
-
-    const currentToken = localStorage.getItem("auth_token");
-    fetch(`${API_BASE}/payments/flutterwave/verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentToken}` },
-      body: JSON.stringify({ transactionId: Number(transactionId), txRef }),
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.error) throw new Error(data.error);
-        toast({
-          title: "Wallet Funded!",
-          description: `₦${Number(data.amount).toLocaleString()} added to your wallet.`,
-        });
-        refetch();
-      })
-      .catch(() => {
-        toast({
-          title: "Payment received",
-          description: "Your balance will update shortly.",
-        });
-        setTimeout(() => refetch(), 3000);
-      });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // ── Flutterwave ───────────────────────────────────────────────────────────
+  // ── Flutterwave (inline popup v3 JS SDK) ──────────────────────────────────
   const onPayWithFlutterwave = async () => {
     const amount = Number(fundForm.getValues("amount"));
     if (!amount || amount < 100) {
       toast({ title: "Invalid amount", description: "Minimum deposit is ₦100", variant: "destructive" });
       return;
     }
+    if (!window.FlutterwaveCheckout) {
+      toast({ title: "Flutterwave not ready", description: "Please refresh the page and try again.", variant: "destructive" });
+      return;
+    }
+
     setFlutterwaveLoading(true);
     try {
-      // Build redirect URL so Flutterwave returns the user to the wallet page
-      const redirectUrl = `${window.location.origin}/wallet`;
+      const { flutterwavePublicKey } = await loadPaymentConfig(token);
+      if (!flutterwavePublicKey) throw new Error("Flutterwave is not configured. Please try Paystack.");
+
+      const txRef = `SSAG-${Date.now()}-${user?.id}`;
       const email = user?.email || `user${user?.id}@agsmartshares.ng`;
 
-      const res = await fetch(`${API_BASE}/payments/flutterwave/initiate`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ amount, email, redirectUrl }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.paymentLink) throw new Error(data.error || "Could not create payment link");
+      setFlutterwaveLoading(false); // release spinner before popup
 
-      // Redirect to Flutterwave's hosted checkout
-      window.location.href = data.paymentLink;
+      window.FlutterwaveCheckout({
+        public_key: flutterwavePublicKey,
+        tx_ref: txRef,
+        amount,
+        currency: "NGN",
+        payment_options: "card, banktransfer, ussd",
+        customer: { email, name: user?.name || "AG Smart Shares User" },
+        customizations: {
+          title: "AG Smart Shares",
+          description: "Wallet Top-up",
+        },
+        callback: async (data) => {
+          if (data.status === "successful" || data.status === "completed") {
+            try {
+              const verifyRes = await fetch(`${API_BASE}/payments/flutterwave/verify`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ transactionId: data.transaction_id, txRef: data.tx_ref, amount: data.amount }),
+              });
+              const verifyData = await verifyRes.json();
+              if (verifyRes.ok && !verifyData.error) {
+                toast({
+                  title: "Wallet Funded!",
+                  description: `₦${Number(verifyData.amount || amount).toLocaleString()} added to your wallet.`,
+                });
+              } else {
+                toast({ title: "Payment received", description: "Your balance will update shortly." });
+              }
+            } catch {
+              toast({ title: "Payment received", description: "Your balance will update shortly." });
+            }
+            setActiveModal(null);
+            fundForm.reset();
+            setTimeout(() => refetch(), 1500);
+          }
+        },
+        onclose: () => {
+          toast({ title: "Payment closed", description: "No funds were deducted.", variant: "destructive" });
+        },
+      });
     } catch (e: any) {
       setFlutterwaveLoading(false);
       toast({ title: "Flutterwave failed", description: e.message, variant: "destructive" });
