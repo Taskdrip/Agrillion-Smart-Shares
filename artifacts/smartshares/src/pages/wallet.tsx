@@ -7,7 +7,6 @@ import {
   useGetWalletTransactions,
   useWithdrawWallet,
   useTransferWallet,
-  useInitiateFlutterwavePayment,
 } from "@workspace/api-client-react";
 import { AppLayout } from "@/components/layout/app-layout";
 import { useAuth } from "@/lib/auth-provider";
@@ -44,17 +43,31 @@ declare global {
         onError?: (error: { message: string }) => void;
       }) => void;
     };
+    FlutterwaveCheckout: (config: {
+      public_key: string;
+      tx_ref: string;
+      amount: number;
+      currency: string;
+      payment_options?: string;
+      customer: { email: string; phone_number?: string; name?: string };
+      customizations?: { title?: string; description?: string; logo?: string };
+      callback: (data: { status: string; transaction_id: number; tx_ref: string }) => void;
+      onclose: () => void;
+    }) => void;
   }
 }
 
 const API_BASE = "/api";
 
-async function loadPaystackKey(token: string | null): Promise<string> {
+async function loadPaymentConfig(token: string | null): Promise<{ paystackPublicKey: string; flutterwavePublicKey: string }> {
   const res = await fetch(`${API_BASE}/payments/config`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   const data = await res.json();
-  return data.paystackPublicKey || "";
+  return {
+    paystackPublicKey: data.paystackPublicKey || "",
+    flutterwavePublicKey: data.flutterwavePublicKey || "",
+  };
 }
 
 // ── Nigerian banks ────────────────────────────────────────────────────────────
@@ -133,7 +146,6 @@ export default function WalletPage() {
 
   const withdraw = useWithdrawWallet();
   const transfer = useTransferWallet();
-  const initFlw = useInitiateFlutterwavePayment();
 
   const fundForm = useForm({ defaultValues: { amount: 5000 } });
 
@@ -164,8 +176,7 @@ export default function WalletPage() {
 
     setPaystackLoading(true);
     try {
-      // Load the public key securely from the backend
-      const publicKey = await loadPaystackKey(token);
+      const { paystackPublicKey: publicKey } = await loadPaymentConfig(token);
       if (!publicKey) throw new Error("Payment configuration not available. Please try again.");
 
       // Generate a unique reference on the client side
@@ -235,21 +246,75 @@ export default function WalletPage() {
       toast({ title: "Invalid amount", description: "Minimum deposit is ₦100", variant: "destructive" });
       return;
     }
+
+    if (!window.FlutterwaveCheckout) {
+      toast({ title: "Flutterwave not ready", description: "Please refresh the page and try again.", variant: "destructive" });
+      return;
+    }
+
     setFlutterwaveLoading(true);
     try {
-      const data = await initFlw.mutateAsync({ data: { amount, email: user?.email || "" } });
-      const paymentLink = (data as any).paymentLink;
-      if (paymentLink) {
-        window.open(paymentLink, "_blank");
-        toast({ title: "Flutterwave opened", description: "Complete your payment in the new tab." });
-        setActiveModal(null);
-      } else {
-        throw new Error("No payment link received");
-      }
-    } catch (e: any) {
-      toast({ title: "Flutterwave failed", description: e.message, variant: "destructive" });
-    } finally {
+      const { flutterwavePublicKey } = await loadPaymentConfig(token);
+      if (!flutterwavePublicKey) throw new Error("Payment configuration not available. Please try again.");
+
+      const txRef = `SSAG-${Date.now()}-${user?.id}`;
+      const email = user?.email || `user${user?.id}@agsmartshares.ng`;
+
       setFlutterwaveLoading(false);
+
+      window.FlutterwaveCheckout({
+        public_key: flutterwavePublicKey,
+        tx_ref: txRef,
+        amount,
+        currency: "NGN",
+        payment_options: "card,ussd,banktransfer,mobilemoney",
+        customer: {
+          email,
+          name: user?.fullName || user?.username || "AG Smart Shares User",
+        },
+        customizations: {
+          title: "AG Smart Shares",
+          description: "Wallet Top-up",
+        },
+        callback: async (data) => {
+          if (data.status === "successful" || data.status === "completed") {
+            try {
+              const verifyRes = await fetch(`${API_BASE}/payments/flutterwave/verify`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+                body: JSON.stringify({ transactionId: data.transaction_id, txRef: data.tx_ref || txRef }),
+              });
+              const verifyData = await verifyRes.json();
+              if (verifyRes.ok && !verifyData.error) {
+                toast({
+                  title: "Wallet Funded!",
+                  description: `₦${Number(verifyData.amount || amount).toLocaleString()} added to your wallet.`,
+                });
+                setActiveModal(null);
+                fundForm.reset();
+                refetch();
+              } else {
+                throw new Error(verifyData.error || "Verification failed");
+              }
+            } catch {
+              toast({
+                title: "Payment received",
+                description: "Your payment was received and your balance will update shortly.",
+              });
+              setActiveModal(null);
+              setTimeout(() => refetch(), 3000);
+            }
+          } else {
+            toast({ title: "Payment not completed", description: "The payment was not completed successfully.", variant: "destructive" });
+          }
+        },
+        onclose: () => {
+          toast({ title: "Payment closed", description: "No funds were deducted.", variant: "destructive" });
+        },
+      });
+    } catch (e: any) {
+      setFlutterwaveLoading(false);
+      toast({ title: "Payment failed", description: e.message, variant: "destructive" });
     }
   };
 

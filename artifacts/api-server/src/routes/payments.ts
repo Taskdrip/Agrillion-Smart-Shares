@@ -9,12 +9,16 @@ const router = Router();
 
 const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY || "";
 const PAYSTACK_PUBLIC = process.env.PAYSTACK_PUBLIC_KEY || "";
-const FLW_SECRET = process.env.FLW_SECRET_KEY || "FLWSECK_TEST-mock";
-const FLW_PUBLIC = process.env.FLW_PUBLIC_KEY || "FLWPUBK_TEST-mock";
+const FLW_SECRET = process.env.FLW_SECRET_KEY || "";
+const FLW_PUBLIC = process.env.FLW_PUBLIC_KEY || "";
+const FLW_ENCRYPTION = process.env.FLW_ENCRYPTION_KEY || "";
 
-// ─── Config (safe to expose public key) ──────────────────────────────────────
+// ─── Config (safe to expose public keys) ─────────────────────────────────────
 router.get("/config", requireAuth, (_req, res) => {
-  res.json({ paystackPublicKey: PAYSTACK_PUBLIC });
+  res.json({
+    paystackPublicKey: PAYSTACK_PUBLIC,
+    flutterwavePublicKey: FLW_PUBLIC,
+  });
 });
 
 // ─── PAYSTACK ────────────────────────────────────────────────────────────────
@@ -278,10 +282,67 @@ router.post("/flutterwave/webhook", async (req, res) => {
   }
 });
 
-router.get("/flutterwave/verify/:tx_ref", async (req, res) => {
+// Verify a Flutterwave transaction and credit wallet (called after inline popup callback)
+router.post("/flutterwave/verify", requireAuth, async (req: AuthRequest, res) => {
   try {
-    res.json({ status: "successful", amount: 0, currency: "NGN" });
+    const { transactionId, txRef } = req.body;
+    if (!transactionId) {
+      res.status(400).json({ error: "Transaction ID is required" });
+      return;
+    }
+
+    const response = await fetch(
+      `https://api.flutterwave.com/v3/transactions/${transactionId}/verify`,
+      { headers: { Authorization: `Bearer ${FLW_SECRET}` } }
+    );
+    const data = (await response.json()) as any;
+
+    if (data.status !== "success" || data.data?.status !== "successful") {
+      res.status(400).json({ error: "Payment was not successful" });
+      return;
+    }
+
+    const amount = Number(data.data.amount);
+    const reference = txRef || data.data.tx_ref;
+    const userId = req.userId!;
+
+    // Idempotency: don't credit twice
+    const existing = await db
+      .select()
+      .from(transactionsTable)
+      .where(eq(transactionsTable.reference, reference))
+      .limit(1);
+
+    if (existing.length > 0) {
+      res.json({ message: "Already credited", amount, alreadyCredited: true });
+      return;
+    }
+
+    const wallets = await db
+      .select()
+      .from(walletsTable)
+      .where(eq(walletsTable.userId, userId))
+      .limit(1);
+
+    if (wallets.length > 0) {
+      const newBalance = parseFloat(wallets[0].balance as string) + amount;
+      await db
+        .update(walletsTable)
+        .set({ balance: String(newBalance) })
+        .where(eq(walletsTable.userId, userId));
+      await db.insert(transactionsTable).values({
+        userId,
+        type: "fund",
+        amount: String(amount),
+        description: `Wallet funded via Flutterwave ₦${amount.toLocaleString()}`,
+        status: "success",
+        reference,
+      });
+    }
+
+    res.json({ message: "Wallet funded successfully", amount });
   } catch (err) {
+    req.log.error({ err }, "Flutterwave verify failed");
     res.status(500).json({ error: "Verification failed" });
   }
 });
