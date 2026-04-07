@@ -201,19 +201,18 @@ router.post("/paystack/webhook", async (req, res) => {
 
 router.post("/flutterwave/initiate", requireAuth, async (req: AuthRequest, res) => {
   try {
-    const { amount, email } = req.body;
-    if (!amount || amount < 100) {
+    const { amount, email, redirectUrl } = req.body;
+    if (!amount || Number(amount) < 100) {
       res.status(400).json({ error: "Minimum payment is ₦100" });
       return;
     }
-    const txRef = `SSAG-${Date.now()}-${req.userId}`;
-    if (FLW_PUBLIC.includes("mock") || FLW_SECRET.includes("mock")) {
-      res.json({
-        paymentLink: `https://checkout.flutterwave.com/v3/hosted/pay/mock-${txRef}`,
-        txRef,
-      });
+    if (!FLW_SECRET) {
+      res.status(500).json({ error: "Flutterwave is not configured" });
       return;
     }
+    const txRef = `SSAG-${Date.now()}-${req.userId}`;
+    const safeRedirect = redirectUrl || "https://agsmartshares.ng/wallet";
+
     const response = await fetch("https://api.flutterwave.com/v3/payments", {
       method: "POST",
       headers: {
@@ -222,15 +221,29 @@ router.post("/flutterwave/initiate", requireAuth, async (req: AuthRequest, res) 
       },
       body: JSON.stringify({
         tx_ref: txRef,
-        amount,
+        amount: Number(amount),
         currency: "NGN",
-        redirect_url: `${process.env.APP_URL || ""}/wallet`,
-        customer: { email: email || "user@smartshares.ag" },
-        customizations: { title: "AG Smart Shares", logo: "/logo.png" },
+        redirect_url: safeRedirect,
+        customer: {
+          email: email || `user${req.userId}@agsmartshares.ng`,
+          name: "AG Smart Shares User",
+        },
+        customizations: {
+          title: "AG Smart Shares",
+          description: "Wallet Top-up",
+          logo: `${safeRedirect.split("/wallet")[0]}/logo.png`,
+        },
+        meta: { userId: req.userId },
       }),
     });
+
     const data = (await response.json()) as any;
-    res.json({ paymentLink: data.data?.link, txRef });
+    if (data.status !== "success" || !data.data?.link) {
+      req.log.error({ data }, "Flutterwave initiate: bad response");
+      res.status(400).json({ error: data.message || "Could not create payment link" });
+      return;
+    }
+    res.json({ paymentLink: data.data.link, txRef });
   } catch (err) {
     req.log.error({ err }, "Flutterwave initiate failed");
     res.status(500).json({ error: "Payment initiation failed" });
