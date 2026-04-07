@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { createHmac } from "crypto";
 import { db } from "@workspace/db";
 import { walletsTable, transactionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
@@ -6,8 +7,187 @@ import { requireAuth, type AuthRequest } from "../lib/auth.js";
 
 const router = Router();
 
+const PAYSTACK_SECRET = process.env.PAYSTACK_SECRET_KEY || "";
 const FLW_SECRET = process.env.FLW_SECRET_KEY || "FLWSECK_TEST-mock";
 const FLW_PUBLIC = process.env.FLW_PUBLIC_KEY || "FLWPUBK_TEST-mock";
+
+// ─── PAYSTACK ────────────────────────────────────────────────────────────────
+
+// 1. Initialize a Paystack transaction → returns access_code + reference
+router.post("/paystack/initiate", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const { amount, email } = req.body;
+    if (!amount || Number(amount) < 100) {
+      res.status(400).json({ error: "Minimum deposit is ₦100" });
+      return;
+    }
+    const reference = `PSAG-${Date.now()}-${req.userId}`;
+    const amountKobo = Math.round(Number(amount) * 100);
+
+    const response = await fetch("https://api.paystack.co/transaction/initialize", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${PAYSTACK_SECRET}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email: email || `user${req.userId}@agsmartshares.ng`,
+        amount: amountKobo,
+        reference,
+        metadata: {
+          userId: req.userId,
+          custom_fields: [
+            { display_name: "Platform", variable_name: "platform", value: "AG Smart Shares" },
+          ],
+        },
+      }),
+    });
+
+    const data = (await response.json()) as any;
+    if (!data.status) {
+      res.status(400).json({ error: data.message || "Could not initiate payment" });
+      return;
+    }
+
+    res.json({
+      accessCode: data.data.access_code,
+      reference: data.data.reference,
+      authorizationUrl: data.data.authorization_url,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Paystack initiate failed");
+    res.status(500).json({ error: "Payment initiation failed" });
+  }
+});
+
+// 2. Verify a Paystack transaction and credit wallet (called after popup callback)
+router.post("/paystack/verify", requireAuth, async (req: AuthRequest, res) => {
+  try {
+    const { reference } = req.body;
+    if (!reference) {
+      res.status(400).json({ error: "Reference is required" });
+      return;
+    }
+
+    const response = await fetch(
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+      { headers: { Authorization: `Bearer ${PAYSTACK_SECRET}` } }
+    );
+    const data = (await response.json()) as any;
+
+    if (data.data?.status !== "success") {
+      res.status(400).json({ error: "Payment was not successful" });
+      return;
+    }
+
+    const amount = data.data.amount / 100; // kobo → naira
+    const userId = req.userId!;
+
+    // Idempotency: don't credit twice for the same reference
+    const existing = await db
+      .select()
+      .from(transactionsTable)
+      .where(eq(transactionsTable.reference, reference))
+      .limit(1);
+
+    if (existing.length > 0) {
+      res.json({ message: "Already credited", amount, alreadyCredited: true });
+      return;
+    }
+
+    const wallets = await db
+      .select()
+      .from(walletsTable)
+      .where(eq(walletsTable.userId, userId))
+      .limit(1);
+
+    if (wallets.length > 0) {
+      const newBalance = parseFloat(wallets[0].balance as string) + amount;
+      await db
+        .update(walletsTable)
+        .set({ balance: String(newBalance) })
+        .where(eq(walletsTable.userId, userId));
+      await db.insert(transactionsTable).values({
+        userId,
+        type: "fund",
+        amount: String(amount),
+        description: `Wallet funded via Paystack ₦${amount.toLocaleString()}`,
+        status: "success",
+        reference,
+      });
+    }
+
+    res.json({ message: "Wallet funded successfully", amount });
+  } catch (err) {
+    req.log.error({ err }, "Paystack verify failed");
+    res.status(500).json({ error: "Verification failed" });
+  }
+});
+
+// 3. Paystack webhook (safety net — credits wallet even if popup callback was missed)
+router.post("/paystack/webhook", async (req, res) => {
+  try {
+    const signature = req.headers["x-paystack-signature"] as string;
+    const hash = createHmac("sha512", PAYSTACK_SECRET)
+      .update(JSON.stringify(req.body))
+      .digest("hex");
+
+    if (hash !== signature) {
+      res.status(401).json({ error: "Invalid signature" });
+      return;
+    }
+
+    const { event, data } = req.body;
+    if (event === "charge.success") {
+      const reference = data.reference as string;
+      const amount = data.amount / 100;
+
+      // Extract userId from reference: PSAG-<timestamp>-<userId>
+      const match = reference?.match(/-(\d+)$/);
+      if (!match) {
+        res.json({ success: true });
+        return;
+      }
+      const userId = parseInt(match[1]);
+
+      const existing = await db
+        .select()
+        .from(transactionsTable)
+        .where(eq(transactionsTable.reference, reference))
+        .limit(1);
+
+      if (existing.length === 0) {
+        const wallets = await db
+          .select()
+          .from(walletsTable)
+          .where(eq(walletsTable.userId, userId))
+          .limit(1);
+
+        if (wallets.length > 0) {
+          const newBalance = parseFloat(wallets[0].balance as string) + amount;
+          await db
+            .update(walletsTable)
+            .set({ balance: String(newBalance) })
+            .where(eq(walletsTable.userId, userId));
+          await db.insert(transactionsTable).values({
+            userId,
+            type: "fund",
+            amount: String(amount),
+            description: `Wallet funded via Paystack ₦${amount.toLocaleString()}`,
+            status: "success",
+            reference,
+          });
+        }
+      }
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    res.json({ success: false });
+  }
+});
+
+// ─── FLUTTERWAVE (secondary) ──────────────────────────────────────────────────
 
 router.post("/flutterwave/initiate", requireAuth, async (req: AuthRequest, res) => {
   try {
@@ -27,7 +207,7 @@ router.post("/flutterwave/initiate", requireAuth, async (req: AuthRequest, res) 
     const response = await fetch("https://api.flutterwave.com/v3/payments", {
       method: "POST",
       headers: {
-        "Authorization": `Bearer ${FLW_SECRET}`,
+        Authorization: `Bearer ${FLW_SECRET}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -36,10 +216,10 @@ router.post("/flutterwave/initiate", requireAuth, async (req: AuthRequest, res) 
         currency: "NGN",
         redirect_url: `${process.env.APP_URL || ""}/wallet`,
         customer: { email: email || "user@smartshares.ag" },
-        customizations: { title: "SmartShares AG", logo: "/logo.png" },
+        customizations: { title: "AG Smart Shares", logo: "/logo.png" },
       }),
     });
-    const data = await response.json() as any;
+    const data = (await response.json()) as any;
     res.json({ paymentLink: data.data?.link, txRef });
   } catch (err) {
     req.log.error({ err }, "Flutterwave initiate failed");
@@ -56,18 +236,32 @@ router.post("/flutterwave/webhook", async (req, res) => {
       const match = txRef?.match(/-(\d+)$/);
       if (match) {
         const userId = parseInt(match[1]);
-        const wallets = await db.select().from(walletsTable).where(eq(walletsTable.userId, userId)).limit(1);
-        if (wallets.length > 0) {
-          const newBalance = parseFloat(wallets[0].balance as string) + amount;
-          await db.update(walletsTable).set({ balance: String(newBalance) }).where(eq(walletsTable.userId, userId));
-          await db.insert(transactionsTable).values({
-            userId,
-            type: "fund",
-            amount: String(amount),
-            description: `Wallet funded via Flutterwave (${txRef})`,
-            status: "success",
-            reference: txRef,
-          });
+        const existing = await db
+          .select()
+          .from(transactionsTable)
+          .where(eq(transactionsTable.reference, txRef))
+          .limit(1);
+        if (existing.length === 0) {
+          const wallets = await db
+            .select()
+            .from(walletsTable)
+            .where(eq(walletsTable.userId, userId))
+            .limit(1);
+          if (wallets.length > 0) {
+            const newBalance = parseFloat(wallets[0].balance as string) + amount;
+            await db
+              .update(walletsTable)
+              .set({ balance: String(newBalance) })
+              .where(eq(walletsTable.userId, userId));
+            await db.insert(transactionsTable).values({
+              userId,
+              type: "fund",
+              amount: String(amount),
+              description: `Wallet funded via Flutterwave ₦${amount.toLocaleString()}`,
+              status: "success",
+              reference: txRef,
+            });
+          }
         }
       }
     }
@@ -80,10 +274,8 @@ router.post("/flutterwave/webhook", async (req, res) => {
 
 router.get("/flutterwave/verify/:tx_ref", async (req, res) => {
   try {
-    const { tx_ref } = req.params;
     res.json({ status: "successful", amount: 0, currency: "NGN" });
   } catch (err) {
-    req.log.error({ err }, "Flutterwave verify failed");
     res.status(500).json({ error: "Verification failed" });
   }
 });
