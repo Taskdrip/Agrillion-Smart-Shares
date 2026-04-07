@@ -76,10 +76,10 @@ export default function Shares() {
         <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
           {/* Main Exchange Card */}
           <div className="xl:col-span-1 space-y-6">
-            <Card className="p-6 bg-card border-white/5 rounded-3xl relative overflow-hidden">
+            <Card className="p-6 bg-card border-border rounded-3xl relative overflow-hidden">
               <div className="absolute -top-10 -right-10 w-40 h-40 bg-primary/10 rounded-full blur-3xl"></div>
               
-              <div className="flex bg-black/50 p-1 rounded-xl mb-8 border border-white/5">
+              <div className="flex bg-muted/50 p-1 rounded-xl mb-8 border border-border">
                 <button 
                   onClick={() => setMode("buy")}
                   className={`flex-1 py-3 rounded-lg text-sm font-bold transition-all ${mode === "buy" ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-muted-foreground hover:text-foreground"}`}
@@ -95,7 +95,7 @@ export default function Shares() {
               </div>
 
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5 relative z-10">
-                <div className="bg-black/40 rounded-2xl p-4 border border-white/5">
+                <div className="bg-muted/40 rounded-2xl p-4 border border-border">
                   <div className="flex justify-between text-xs mb-3">
                     <span className="text-muted-foreground font-medium uppercase tracking-wider">{mode === "buy" ? "Pay with Naira" : "Convert AG Shares"}</span>
                     <span className="font-bold text-gold">
@@ -111,7 +111,7 @@ export default function Shares() {
                       type="number" 
                       step="any"
                       placeholder="0.00"
-                      className="h-12 bg-transparent text-3xl font-display font-bold border-none px-0 focus-visible:ring-0 text-foreground placeholder:text-white/20" 
+                      className="h-12 bg-transparent text-3xl font-display font-bold border-none px-0 focus-visible:ring-0 text-foreground placeholder:text-foreground/20" 
                     />
                   </div>
                 </div>
@@ -148,10 +148,10 @@ export default function Shares() {
               </form>
             </Card>
 
-            <Card className="p-6 bg-card border-white/5 rounded-3xl">
+            <Card className="p-6 bg-card border-border rounded-3xl">
               <h3 className="font-semibold mb-4">Your Balances</h3>
               <div className="space-y-4">
-                <div className="flex justify-between items-center p-4 bg-black/40 rounded-xl border border-white/5">
+                <div className="flex justify-between items-center p-4 bg-muted/40 rounded-xl border border-border">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 bg-accent/20 rounded-full flex items-center justify-center">
                       <TrendingUp className="w-5 h-5 text-accent" />
@@ -169,7 +169,7 @@ export default function Shares() {
 
           {/* Phases and History */}
           <div className="xl:col-span-2 space-y-6">
-            <Card className="p-6 bg-card border-white/5 rounded-3xl">
+            <Card className="p-6 bg-card border-border rounded-3xl">
               <div className="flex justify-between items-center mb-6">
                 <div>
                   <h3 className="font-bold text-lg">50-Phase Scarcity Engine</h3>
@@ -181,7 +181,7 @@ export default function Shares() {
                 </div>
               </div>
 
-              <div className="bg-black/50 p-4 rounded-xl border border-white/5 mb-6">
+              <div className="bg-muted/50 p-4 rounded-xl border border-border mb-6">
                 <div className="flex justify-between text-xs mb-2">
                   <span className="font-medium">Phase {priceInfo?.tier || 1} Progress</span>
                   <span className="text-accent font-bold">{((priceInfo?.totalSold || 0) / 1000000).toFixed(2)}M / 500M</span>
@@ -199,13 +199,13 @@ export default function Shares() {
                       key={phase.phase} 
                       className={`p-3 rounded-xl border flex flex-col items-center justify-center text-center transition-all ${
                         isCurrent ? 'bg-accent/20 border-accent text-accent scale-105 shadow-[0_0_15px_rgba(212,175,55,0.2)]' : 
-                        isPast ? 'bg-white/5 border-white/5 text-muted-foreground' : 
-                        'bg-black/40 border-white/5 text-muted-foreground'
+                        isPast ? 'bg-muted/20 border-border text-muted-foreground' : 
+                        'bg-muted/40 border-border text-muted-foreground'
                       }`}
                     >
                       <span className="text-[10px] uppercase font-bold tracking-wider mb-1">Phase {phase.phase}</span>
                       <span className={`text-lg font-display font-bold ${isCurrent ? 'text-gold' : ''}`}>₦{phase.price.toFixed(2)}</span>
-                      {isPast && <div className="mt-1"><Lock className="w-3 h-3 text-white/20" /></div>}
+                      {isPast && <div className="mt-1"><Lock className="w-3 h-3 text-foreground/20" /></div>}
                       {isCurrent && <div className="mt-1 w-1.5 h-1.5 rounded-full bg-primary pulse-dot"></div>}
                     </div>
                   );
@@ -213,12 +213,12 @@ export default function Shares() {
               </div>
             </Card>
 
-            <Card className="p-6 bg-card border-white/5 rounded-3xl">
+            <Card className="p-6 bg-card border-border rounded-3xl">
               <h3 className="font-semibold mb-4">Recent Conversions</h3>
               <div className="space-y-2">
                 {historyData?.history && historyData.history.length > 0 ? (
                   historyData.history.slice(0, 5).map(tx => (
-                    <div key={tx.id} className="flex justify-between items-center p-3 bg-black/40 rounded-xl border border-white/5">
+                    <div key={tx.id} className="flex justify-between items-center p-3 bg-muted/40 rounded-xl border border-border">
                       <div className="flex items-center gap-3">
                         <div className={`w-10 h-10 rounded-full flex items-center justify-center ${tx.type === 'buy' || tx.type === 'earn' ? 'bg-primary/20 text-primary' : 'bg-accent/20 text-accent'}`}>
                           <ArrowRightLeft className="w-5 h-5" />

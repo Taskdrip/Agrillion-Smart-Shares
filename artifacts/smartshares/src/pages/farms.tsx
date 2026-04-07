@@ -51,7 +51,7 @@ export default function Farms() {
         <header>
           <div className="flex items-center gap-3 mb-2">
             <Sprout className="w-8 h-8 text-primary" />
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-white">Agricshare Ventures</h1>
+            <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">Agricshare Ventures</h1>
           </div>
           <p className="text-muted-foreground max-w-2xl">
             Real-world agricultural projects backing the AG Smart Shares economy. 
@@ -64,7 +64,7 @@ export default function Farms() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Card className="p-5 bg-gradient-to-br from-primary/20 to-card border-primary/20 rounded-2xl">
               <p className="text-xs text-primary font-semibold uppercase tracking-wider mb-1">Total Capital</p>
-              <p className="text-2xl font-display font-bold text-white">
+              <p className="text-2xl font-display font-bold text-foreground">
                 ₦{(farmData.totalInvestment / 1_000_000_000).toFixed(1)}B
               </p>
               <p className="text-xs text-muted-foreground mt-1">₦{Number(farmData.totalInvestment).toLocaleString()}</p>
@@ -76,14 +76,14 @@ export default function Farms() {
               </p>
               <p className="text-xs text-muted-foreground mt-1">Est. 25–30% ROI</p>
             </Card>
-            <Card className="p-5 bg-card border-white/5 rounded-2xl">
+            <Card className="p-5 bg-card border-border rounded-2xl">
               <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">Active Projects</p>
-              <p className="text-2xl font-display font-bold text-white">{farms.length}</p>
+              <p className="text-2xl font-display font-bold text-foreground">{farms.length}</p>
               <p className="text-xs text-muted-foreground mt-1">Farms nationwide</p>
             </Card>
-            <Card className="p-5 bg-card border-white/5 rounded-2xl">
+            <Card className="p-5 bg-card border-border rounded-2xl">
               <p className="text-xs text-muted-foreground font-semibold uppercase tracking-wider mb-1">States Covered</p>
-              <p className="text-2xl font-display font-bold text-white">{totalStates}+</p>
+              <p className="text-2xl font-display font-bold text-foreground">{totalStates}+</p>
               <p className="text-xs text-muted-foreground mt-1">Nigerian states</p>
             </Card>
           </div>
@@ -91,10 +91,10 @@ export default function Farms() {
 
         {/* Category Breakdown */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Card className="p-5 bg-card border-white/5 rounded-2xl">
+          <Card className="p-5 bg-card border-border rounded-2xl">
             <div className="flex items-center gap-2 mb-3">
               <Wheat className="w-5 h-5 text-primary" />
-              <h3 className="font-bold text-white">10 Crops</h3>
+              <h3 className="font-bold text-foreground">10 Crops</h3>
             </div>
             <div className="flex flex-wrap gap-2">
               {CROP_TYPES.map(c => (
@@ -104,10 +104,10 @@ export default function Farms() {
               ))}
             </div>
           </Card>
-          <Card className="p-5 bg-card border-white/5 rounded-2xl">
+          <Card className="p-5 bg-card border-border rounded-2xl">
             <div className="flex items-center gap-2 mb-3">
               <Beef className="w-5 h-5 text-gold" />
-              <h3 className="font-bold text-white">5 Livestock</h3>
+              <h3 className="font-bold text-foreground">5 Livestock</h3>
             </div>
             <div className="flex flex-wrap gap-2">
               {LIVESTOCK_TYPES.map(l => (
@@ -131,7 +131,7 @@ export default function Farms() {
                 onClick={() => setFilter(f)}
                 className={filter === f 
                   ? "bg-primary text-white border-none" 
-                  : "border-white/10 text-muted-foreground hover:text-white hover:border-white/30"}
+                  : "border-border text-muted-foreground hover:text-foreground hover:border-primary/30"}
               >
                 {f === "all" ? "All Farms" : f === "crops" ? "🌾 Crops" : "🐄 Livestock"}
               </Button>
@@ -155,7 +155,7 @@ export default function Farms() {
               return (
                 <Card
                   key={farm.id}
-                  className={`overflow-hidden border-white/5 bg-card hover:border-primary/40 transition-all group rounded-2xl ${livestock ? "hover:border-accent/40" : ""}`}
+                  className={`overflow-hidden border-border bg-card hover:border-primary/40 transition-all group rounded-2xl ${livestock ? "hover:border-accent/40" : ""}`}
                 >
                   {/* Top color strip */}
                   <div className={`h-2 w-full ${livestock ? "bg-gradient-to-r from-accent/60 to-accent/20" : "bg-gradient-to-r from-primary/60 to-primary/20"}`} />
@@ -172,21 +172,21 @@ export default function Farms() {
                       </Badge>
                     </div>
 
-                    <h3 className="text-base font-bold mb-1 text-white leading-tight">{farm.name}</h3>
+                    <h3 className="text-base font-bold mb-1 text-foreground leading-tight">{farm.name}</h3>
                     <p className="text-xs text-muted-foreground flex items-center gap-1 mb-4">
                       <MapPin className="w-3 h-3 shrink-0" /> {farm.location}
                     </p>
                     
                     <div className="space-y-2.5">
-                      <div className="flex justify-between text-sm border-b border-white/5 pb-2">
+                      <div className="flex justify-between text-sm border-b border-border pb-2">
                         <span className="text-muted-foreground">{livestock ? "Livestock Type" : "Crop Type"}</span>
-                        <span className="font-semibold text-white text-xs">{farm.crop}</span>
+                        <span className="font-semibold text-foreground text-xs">{farm.crop}</span>
                       </div>
-                      <div className="flex justify-between text-sm border-b border-white/5 pb-2">
+                      <div className="flex justify-between text-sm border-b border-border pb-2">
                         <span className="text-muted-foreground">Invested</span>
-                        <span className="font-bold text-white text-xs">₦{Number(farm.investmentAmount).toLocaleString()}</span>
+                        <span className="font-bold text-foreground text-xs">₦{Number(farm.investmentAmount).toLocaleString()}</span>
                       </div>
-                      <div className="flex justify-between text-sm border-b border-white/5 pb-2">
+                      <div className="flex justify-between text-sm border-b border-border pb-2">
                         <span className="text-muted-foreground flex items-center gap-1"><TrendingUp className="w-3 h-3"/> Projected</span>
                         <span className="font-bold text-gold text-xs">₦{Number(farm.projectedRevenue).toLocaleString()}</span>
                       </div>

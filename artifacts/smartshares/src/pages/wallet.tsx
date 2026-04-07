@@ -81,12 +81,12 @@ export default function WalletPage() {
           <p className="text-muted-foreground mt-1">Manage your funds, deposits, and withdrawals.</p>
         </header>
 
-        <Card className="p-8 bg-gradient-to-br from-primary/20 to-black border-primary/20 relative overflow-hidden">
+        <Card className="p-8 bg-gradient-to-br from-primary/20 to-muted/50 border-primary/20 relative overflow-hidden">
           <div className="absolute top-0 right-0 p-8 opacity-10">
             <CreditCard className="w-32 h-32 text-primary" />
           </div>
           <p className="text-primary/80 font-semibold mb-2">Available Balance</p>
-          <h2 className="text-5xl font-display font-bold text-white mb-8">
+          <h2 className="text-5xl font-display font-bold text-foreground mb-8">
             ₦{(wallet?.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </h2>
           
@@ -94,26 +94,26 @@ export default function WalletPage() {
             <Button onClick={() => setActiveModal("fund")} className="bg-primary hover:bg-primary/90 text-white rounded-xl h-12 px-6">
               <ArrowDownToLine className="w-4 h-4 mr-2" /> Deposit
             </Button>
-            <Button onClick={() => setActiveModal("withdraw")} variant="outline" className="border-white/20 hover:bg-white/10 rounded-xl h-12 px-6">
+            <Button onClick={() => setActiveModal("withdraw")} variant="outline" className="border-border hover:bg-muted rounded-xl h-12 px-6">
               <ArrowUpFromLine className="w-4 h-4 mr-2" /> Withdraw
             </Button>
-            <Button onClick={() => setActiveModal("transfer")} variant="outline" className="border-white/20 hover:bg-white/10 rounded-xl h-12 px-6">
+            <Button onClick={() => setActiveModal("transfer")} variant="outline" className="border-border hover:bg-muted rounded-xl h-12 px-6">
               <Send className="w-4 h-4 mr-2" /> Send
             </Button>
           </div>
         </Card>
 
-        <Card className="p-6 bg-card border-white/5">
+        <Card className="p-6 bg-card border-border">
           <h3 className="font-semibold text-lg mb-6">Transaction History</h3>
           <div className="space-y-2">
             {txData?.transactions.map(tx => (
-              <div key={tx.id} className="flex justify-between items-center p-4 bg-black/40 rounded-xl border border-white/5">
+              <div key={tx.id} className="flex justify-between items-center p-4 bg-muted/50 rounded-xl border border-border">
                 <div>
-                  <p className="font-medium text-white">{tx.description}</p>
+                  <p className="font-medium text-foreground">{tx.description}</p>
                   <p className="text-xs text-muted-foreground">{format(new Date(tx.createdAt), 'MMM dd, yyyy h:mm a')}</p>
                 </div>
                 <div className="text-right">
-                  <p className={`font-bold ${['fund', 'cashback', 'share_sell'].includes(tx.type) ? 'text-primary' : 'text-white'}`}>
+                  <p className={`font-bold ${['fund', 'cashback', 'share_sell'].includes(tx.type) ? 'text-primary' : 'text-foreground'}`}>
                     {['fund', 'cashback', 'share_sell'].includes(tx.type) ? '+' : '-'}₦{tx.amount.toLocaleString()}
                   </p>
                   <p className="text-xs text-muted-foreground capitalize">{tx.status}</p>
@@ -126,9 +126,9 @@ export default function WalletPage() {
 
       {/* Modals */}
       <Dialog open={activeModal !== null} onOpenChange={(open) => !open && setActiveModal(null)}>
-        <DialogContent className="bg-card border-white/10 rounded-3xl">
+        <DialogContent className="bg-card border-border rounded-3xl">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-display text-white">
+            <DialogTitle className="text-2xl font-display text-foreground">
               {activeModal === 'fund' && 'Fund Wallet'}
               {activeModal === 'withdraw' && 'Withdraw Funds'}
               {activeModal === 'transfer' && 'Send to Friend'}
@@ -139,7 +139,7 @@ export default function WalletPage() {
             <form onSubmit={fundForm.handleSubmit(onFund)} className="space-y-4 pt-4">
               <div>
                 <label className="text-sm text-muted-foreground">Amount (₦)</label>
-                <Input {...fundForm.register("amount")} type="number" className="h-14 mt-1 text-lg bg-black/50 border-white/10 rounded-xl" />
+                <Input {...fundForm.register("amount")} type="number" className="h-14 mt-1 text-lg bg-input border-border rounded-xl" />
               </div>
               <Button type="submit" disabled={fundDev.isPending} className="w-full h-14 bg-primary text-lg font-bold rounded-xl mt-4">
                 {fundDev.isPending ? <Loader2 className="animate-spin" /> : "Pay via Flutterwave"}
@@ -151,15 +151,15 @@ export default function WalletPage() {
             <form onSubmit={withdrawForm.handleSubmit(onWithdraw)} className="space-y-4 pt-4">
               <div>
                 <label className="text-sm text-muted-foreground">Amount (₦)</label>
-                <Input {...withdrawForm.register("amount")} type="number" className="h-14 mt-1 text-lg bg-black/50 border-white/10 rounded-xl" />
+                <Input {...withdrawForm.register("amount")} type="number" className="h-14 mt-1 text-lg bg-input border-border rounded-xl" />
               </div>
               <div>
                 <label className="text-sm text-muted-foreground">Account Number</label>
-                <Input {...withdrawForm.register("bankAccount")} className="h-14 mt-1 text-lg bg-black/50 border-white/10 rounded-xl" />
+                <Input {...withdrawForm.register("bankAccount")} className="h-14 mt-1 text-lg bg-input border-border rounded-xl" />
               </div>
               <div>
                 <label className="text-sm text-muted-foreground">Bank Code</label>
-                <Input {...withdrawForm.register("bankCode")} placeholder="e.g. 058 for GTB" className="h-14 mt-1 text-lg bg-black/50 border-white/10 rounded-xl" />
+                <Input {...withdrawForm.register("bankCode")} placeholder="e.g. 058 for GTB" className="h-14 mt-1 text-lg bg-input border-border rounded-xl" />
               </div>
               <Button type="submit" disabled={withdraw.isPending} className="w-full h-14 bg-white text-black hover:bg-gray-200 text-lg font-bold rounded-xl mt-4">
                 {withdraw.isPending ? <Loader2 className="animate-spin" /> : "Withdraw"}
@@ -171,11 +171,11 @@ export default function WalletPage() {
             <form onSubmit={transferForm.handleSubmit(onTransfer)} className="space-y-4 pt-4">
               <div>
                 <label className="text-sm text-muted-foreground">Amount (₦)</label>
-                <Input {...transferForm.register("amount")} type="number" className="h-14 mt-1 text-lg bg-black/50 border-white/10 rounded-xl" />
+                <Input {...transferForm.register("amount")} type="number" className="h-14 mt-1 text-lg bg-input border-border rounded-xl" />
               </div>
               <div>
                 <label className="text-sm text-muted-foreground">Recipient Phone Number</label>
-                <Input {...transferForm.register("recipientPhone")} className="h-14 mt-1 text-lg bg-black/50 border-white/10 rounded-xl" />
+                <Input {...transferForm.register("recipientPhone")} className="h-14 mt-1 text-lg bg-input border-border rounded-xl" />
               </div>
               <Button type="submit" disabled={transfer.isPending} className="w-full h-14 bg-primary text-lg font-bold rounded-xl mt-4">
                 {transfer.isPending ? <Loader2 className="animate-spin" /> : "Send Funds"}

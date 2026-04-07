@@ -143,7 +143,7 @@ export default function Earn() {
                   <div
                     key={tier.phase}
                     className={`p-3 rounded-2xl border text-center ${
-                      tier.status === "active" ? "bg-primary/20 border-primary/40" : "bg-black/30 border-white/5"
+                      tier.status === "active" ? "bg-primary/20 border-primary/40" : "bg-muted/30 border-border"
                     }`}
                   >
                     <p className={`text-xs font-semibold uppercase tracking-wide mb-1 ${tier.status === "active" ? "text-primary" : "text-muted-foreground"}`}>
@@ -161,7 +161,7 @@ export default function Earn() {
         </Card>
 
         <Tabs defaultValue="refer" className="w-full">
-          <TabsList className="w-full max-w-md bg-black/50 p-1.5 rounded-2xl border border-white/5 mb-6 h-auto flex gap-2">
+          <TabsList className="w-full max-w-md bg-muted/50 p-1.5 rounded-2xl border border-border mb-6 h-auto flex gap-2">
             <TabsTrigger value="refer" className="flex-1 rounded-xl data-[state=active]:bg-card data-[state=active]:text-foreground py-3">
               <Users className="w-4 h-4 mr-2" /> Refer
             </TabsTrigger>
@@ -173,14 +173,14 @@ export default function Earn() {
           {/* REFERRAL TAB */}
           <TabsContent value="refer">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="p-6 bg-card border-white/5 rounded-3xl">
-                <div className="w-12 h-12 bg-white/5 rounded-xl flex items-center justify-center mb-4 border border-white/10">
+              <Card className="p-6 bg-card border-border rounded-3xl">
+                <div className="w-12 h-12 bg-muted rounded-xl flex items-center justify-center mb-4 border border-border">
                   <Users className="w-6 h-6" />
                 </div>
                 <h3 className="text-2xl font-display font-bold mb-2">Invite & Earn</h3>
                 <p className="text-sm text-muted-foreground mb-6">Get <span className="text-gold font-bold">0.1 AG</span> for every 5 friends who sign up and complete a transaction.</p>
                 
-                <div className="bg-black/50 p-2 rounded-2xl border border-white/5 flex items-center mb-8">
+                <div className="bg-muted/50 p-2 rounded-2xl border border-border flex items-center mb-8">
                   <div className="flex-1 text-center font-display font-bold text-xl tracking-widest text-primary">
                     {refStats?.referralCode || "------"}
                   </div>
@@ -190,7 +190,7 @@ export default function Earn() {
                 </div>
                 
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-black/30 p-5 rounded-2xl border border-white/5 relative overflow-hidden">
+                  <div className="bg-muted/30 p-5 rounded-2xl border border-border relative overflow-hidden">
                     <div className="absolute top-0 right-0 p-2 opacity-5"><Users className="w-10 h-10" /></div>
                     <p className="text-3xl font-display font-bold">{refStats?.totalReferrals || 0}</p>
                     <p className="text-xs text-muted-foreground mt-1 font-semibold uppercase tracking-wider">Referrals</p>
@@ -203,13 +203,13 @@ export default function Earn() {
                 </div>
               </Card>
 
-              <Card className="p-6 bg-card border-white/5 rounded-3xl flex flex-col justify-center">
+              <Card className="p-6 bg-card border-border rounded-3xl flex flex-col justify-center">
                 <div className="text-center mb-6">
                   <h3 className="font-bold text-lg">Have a referral code?</h3>
                   <p className="text-xs text-muted-foreground mt-1">Enter it below to link your account.</p>
                 </div>
                 <form onSubmit={refForm.handleSubmit(onApplyRef)} className="space-y-4 max-w-sm mx-auto w-full">
-                  <Input {...refForm.register("code")} placeholder="ENTER CODE" className="h-14 bg-black/50 rounded-xl text-center text-xl font-bold tracking-widest uppercase focus:border-primary border-white/10" />
+                  <Input {...refForm.register("code")} placeholder="ENTER CODE" className="h-14 bg-input rounded-xl text-center text-xl font-bold tracking-widest uppercase focus:border-primary border-border" />
                   <Button type="submit" disabled={applyRef.isPending} className="w-full h-14 rounded-xl bg-foreground text-background font-bold hover:bg-foreground/90">
                     {applyRef.isPending ? <Loader2 className="animate-spin" /> : "Apply Code"}
                   </Button>
@@ -249,23 +249,23 @@ export default function Earn() {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Full Name *</label>
-                        <Input {...nokForm.register("name")} placeholder="Full name" className="h-12 bg-black/40 border-white/10 rounded-xl" />
+                        <Input {...nokForm.register("name")} placeholder="Full name" className="h-12 bg-input border-border rounded-xl" />
                         {nokForm.formState.errors.name && <p className="text-destructive text-xs mt-1">{nokForm.formState.errors.name.message as string}</p>}
                       </div>
                       <div>
                         <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Phone Number *</label>
-                        <Input {...nokForm.register("phone")} placeholder="Phone number" className="h-12 bg-black/40 border-white/10 rounded-xl" />
+                        <Input {...nokForm.register("phone")} placeholder="Phone number" className="h-12 bg-input border-border rounded-xl" />
                         {nokForm.formState.errors.phone && <p className="text-destructive text-xs mt-1">{nokForm.formState.errors.phone.message as string}</p>}
                       </div>
                       <div>
                         <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Email (optional)</label>
-                        <Input {...nokForm.register("email")} type="email" placeholder="email@example.com" className="h-12 bg-black/40 border-white/10 rounded-xl" />
+                        <Input {...nokForm.register("email")} type="email" placeholder="email@example.com" className="h-12 bg-input border-border rounded-xl" />
                       </div>
                       <div>
                         <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">Relationship *</label>
-                        <select {...nokForm.register("relationship")} className="w-full h-12 bg-black/40 border border-white/10 rounded-xl px-4 text-sm text-foreground">
-                          <option value="" className="bg-black">Select relationship...</option>
-                          {RELATIONSHIP_OPTIONS.map(r => <option key={r} value={r} className="bg-black">{r}</option>)}
+                        <select {...nokForm.register("relationship")} className="w-full h-12 bg-input border border-border rounded-xl px-4 text-sm text-foreground">
+                          <option value="" className="bg-card">Select relationship...</option>
+                          {RELATIONSHIP_OPTIONS.map(r => <option key={r} value={r} className="bg-card">{r}</option>)}
                         </select>
                         {nokForm.formState.errors.relationship && <p className="text-destructive text-xs mt-1">{nokForm.formState.errors.relationship.message as string}</p>}
                       </div>
@@ -274,7 +274,7 @@ export default function Earn() {
                       <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-1 block">
                         Share Inheritance % (optional) — Remaining: {100 - totalPct}%
                       </label>
-                      <div className="flex items-center bg-black/40 border border-white/10 rounded-xl px-4 h-12">
+                      <div className="flex items-center bg-input border border-border rounded-xl px-4 h-12">
                         <Input
                           {...nokForm.register("sharePercentage")}
                           type="number"
@@ -307,7 +307,7 @@ export default function Earn() {
                     <span className="text-xs text-muted-foreground">Total allocation: <span className="font-bold text-gold">{totalPct}%</span></span>
                   </div>
                   {nokList.map((nok: NextOfKinEntry) => (
-                    <Card key={nok.id} className="p-5 bg-card border-white/5 rounded-2xl flex items-center gap-4">
+                    <Card key={nok.id} className="p-5 bg-card border-border rounded-2xl flex items-center gap-4">
                       <div className="w-12 h-12 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-lg shrink-0">
                         {nok.name.charAt(0).toUpperCase()}
                       </div>
@@ -332,7 +332,7 @@ export default function Earn() {
                   ))}
                 </div>
               ) : (
-                <Card className="p-8 bg-card border-white/5 rounded-3xl text-center">
+                <Card className="p-8 bg-card border-border rounded-3xl text-center">
                   <HeartHandshake className="w-12 h-12 mx-auto mb-3 text-muted-foreground/30" />
                   <p className="font-semibold text-muted-foreground">No next of kin added yet</p>
                   <p className="text-xs text-muted-foreground mt-1">Click "Add Next of Kin" to secure your AG Shares legacy.</p>
@@ -341,7 +341,7 @@ export default function Earn() {
 
               {/* Transfer Section */}
               {nokList.length > 0 && (
-                <Card className="p-6 bg-card border-white/5 rounded-3xl">
+                <Card className="p-6 bg-card border-border rounded-3xl">
                   <div className="flex items-center gap-3 mb-6">
                     <div className="bg-gold/20 p-2 rounded-xl text-gold">
                       <ArrowRightLeft className="w-6 h-6" />
@@ -357,11 +357,11 @@ export default function Earn() {
                       <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Select Recipient</label>
                       <select
                         {...transferForm.register("nokId")}
-                        className="w-full h-14 bg-black/40 border border-white/10 rounded-xl px-4 text-foreground text-sm"
+                        className="w-full h-14 bg-input border border-border rounded-xl px-4 text-foreground text-sm"
                       >
-                        <option value={0} className="bg-black">Choose next of kin...</option>
+                        <option value={0} className="bg-card">Choose next of kin...</option>
                         {nokList.map((n: NextOfKinEntry) => (
-                          <option key={n.id} value={n.id} className="bg-black">
+                          <option key={n.id} value={n.id} className="bg-card">
                             {n.name} ({n.relationship}){n.sharePercentage > 0 ? ` — ${n.sharePercentage}% allocated` : ""}
                           </option>
                         ))}
@@ -369,7 +369,7 @@ export default function Earn() {
                       {transferForm.formState.errors.nokId && <p className="text-destructive text-xs mt-1">Please select a recipient</p>}
                     </div>
 
-                    <div className="bg-black/40 p-4 rounded-2xl border border-white/5">
+                    <div className="bg-muted/40 p-4 rounded-2xl border border-border">
                       <label className="text-xs text-muted-foreground font-semibold uppercase mb-2 block">Amount to Transfer (AG Shares)</label>
                       <div className="flex items-center">
                         <span className="text-xl font-bold text-muted-foreground mr-2">AG</span>

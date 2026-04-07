@@ -10,7 +10,7 @@ export default function Contact() {
         <header>
           <div className="flex items-center gap-3 mb-2">
             <MessageCircle className="w-8 h-8 text-gold" />
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-white">Contact Us</h1>
+            <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">Contact Us</h1>
           </div>
           <p className="text-muted-foreground">
             We're here to help. Reach out to us via any of the channels below.
@@ -18,18 +18,18 @@ export default function Contact() {
         </header>
 
         {/* Brand hero card */}
-        <Card className="p-8 bg-gradient-to-br from-primary/20 via-card to-black border-primary/20 rounded-3xl relative overflow-hidden">
+        <Card className="p-8 bg-gradient-to-br from-primary/20 via-card to-muted/40 border-primary/20 rounded-3xl relative overflow-hidden">
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_left,_var(--tw-gradient-stops))] from-primary/10 via-transparent to-transparent" />
           <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center gap-6">
             <img
               src="/logo.png"
               alt="AG Smart Shares"
-              className="w-20 h-20 rounded-2xl shadow-lg border border-white/10"
+              className="w-20 h-20 rounded-2xl shadow-lg border border-border"
               onError={(e) => (e.currentTarget.style.display = "none")}
             />
             <div>
               <h2 className="text-2xl font-display font-bold text-gold">Agrillion Smart Shares</h2>
-              <p className="text-white/70 text-sm mt-1">A product of <span className="text-white font-semibold">Agrillion Global LLC</span></p>
+              <p className="text-muted-foreground text-sm mt-1">A product of <span className="text-foreground font-semibold">Agrillion Global LLC</span></p>
               <p className="text-muted-foreground text-xs mt-2">
                 1501 South Greeley Hwy, Suite C #1234, Cheyenne, WY 82007, USA
               </p>
@@ -41,12 +41,12 @@ export default function Contact() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
 
           {/* General Enquiries */}
-          <Card className="p-6 bg-card border-white/5 rounded-3xl hover:border-gold/30 transition-colors group">
+          <Card className="p-6 bg-card border-border rounded-3xl hover:border-gold/30 transition-colors group">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 bg-gold/10 rounded-2xl flex items-center justify-center border border-gold/20 group-hover:border-gold/40 transition-colors">
                 <Mail className="w-6 h-6 text-gold" />
               </div>
-              <h3 className="font-display font-bold text-lg text-white">General Enquiries</h3>
+              <h3 className="font-display font-bold text-lg text-foreground">General Enquiries</h3>
             </div>
             <p className="text-sm text-muted-foreground mb-4">For business partnerships, investment information, and general questions:</p>
             <a
@@ -58,12 +58,12 @@ export default function Contact() {
           </Card>
 
           {/* Customer Support */}
-          <Card className="p-6 bg-card border-white/5 rounded-3xl hover:border-primary/30 transition-colors group">
+          <Card className="p-6 bg-card border-border rounded-3xl hover:border-primary/30 transition-colors group">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center border border-primary/20 group-hover:border-primary/40 transition-colors">
                 <HeadphonesIcon className="w-6 h-6 text-primary" />
               </div>
-              <h3 className="font-display font-bold text-lg text-white">Customer Support</h3>
+              <h3 className="font-display font-bold text-lg text-foreground">Customer Support</h3>
             </div>
             <p className="text-sm text-muted-foreground mb-4">Having trouble with your account, transactions, or shares? Our team is ready to help:</p>
             <a
@@ -75,29 +75,29 @@ export default function Contact() {
           </Card>
 
           {/* Nigeria Phone */}
-          <Card className="p-6 bg-card border-white/5 rounded-3xl hover:border-white/20 transition-colors group">
+          <Card className="p-6 bg-card border-border rounded-3xl hover:border-primary/20 transition-colors group">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center border border-white/10 group-hover:border-white/20 transition-colors">
-                <Phone className="w-6 h-6 text-white" />
+              <div className="w-12 h-12 bg-muted rounded-2xl flex items-center justify-center border border-border group-hover:border-primary/30 transition-colors">
+                <Phone className="w-6 h-6 text-foreground" />
               </div>
-              <h3 className="font-display font-bold text-lg text-white">Nigeria Office</h3>
+              <h3 className="font-display font-bold text-lg text-foreground">Nigeria Office</h3>
             </div>
             <p className="text-sm text-muted-foreground mb-4">Call or WhatsApp us during business hours (WAT):</p>
             <a
               href="tel:+2347056445844"
-              className="text-white font-bold hover:text-gold transition-colors text-xl font-display"
+              className="text-foreground font-bold hover:text-gold transition-colors text-xl font-display"
             >
               +234 705 644 5844
             </a>
           </Card>
 
           {/* US Phone */}
-          <Card className="p-6 bg-card border-white/5 rounded-3xl hover:border-white/20 transition-colors group">
+          <Card className="p-6 bg-card border-border rounded-3xl hover:border-primary/20 transition-colors group">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-12 h-12 bg-white/5 rounded-2xl flex items-center justify-center border border-white/10 group-hover:border-white/20 transition-colors">
-                <Building2 className="w-6 h-6 text-white" />
+              <div className="w-12 h-12 bg-muted rounded-2xl flex items-center justify-center border border-border group-hover:border-primary/30 transition-colors">
+                <Building2 className="w-6 h-6 text-foreground" />
               </div>
-              <h3 className="font-display font-bold text-lg text-white">US Headquarters</h3>
+              <h3 className="font-display font-bold text-lg text-foreground">US Headquarters</h3>
             </div>
             <p className="text-sm text-muted-foreground mb-3">
               1501 South Greeley Hwy, Suite C #1234<br />
@@ -105,7 +105,7 @@ export default function Contact() {
             </p>
             <a
               href="tel:+13072434047"
-              className="text-white font-bold hover:text-gold transition-colors text-lg font-display"
+              className="text-foreground font-bold hover:text-gold transition-colors text-lg font-display"
             >
               +1 307 243 4047
             </a>
@@ -113,7 +113,7 @@ export default function Contact() {
         </div>
 
         {/* Footer brand note */}
-        <div className="text-center py-8 border-t border-white/5">
+        <div className="text-center py-8 border-t border-border">
           <div className="flex items-center justify-center gap-3 mb-3">
             <img
               src="/logo.png"
@@ -124,18 +124,18 @@ export default function Contact() {
             <span className="font-display font-bold text-gold text-lg">AG Smart Shares</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            A product of <span className="text-white">Agrillion Global LLC</span> · Turn daily spending habit to Wealth
+            A product of <span className="text-foreground">Agrillion Global LLC</span> · Turn Your Discounts Into Assets
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4 text-xs text-muted-foreground">
             <a href="mailto:agrillionsmartshares@agrillionglobal.com" className="hover:text-gold transition-colors">
               agrillionsmartshares@agrillionglobal.com
             </a>
-            <span className="hidden sm:block text-white/20">·</span>
+            <span className="hidden sm:block text-border">·</span>
             <a href="mailto:Support@agrillionglobal.com" className="hover:text-primary transition-colors">
               Support@agrillionglobal.com
             </a>
-            <span className="hidden sm:block text-white/20">·</span>
-            <a href="tel:+2347056445844" className="hover:text-white transition-colors">+234 705 644 5844</a>
+            <span className="hidden sm:block text-border">·</span>
+            <a href="tel:+2347056445844" className="hover:text-foreground transition-colors">+234 705 644 5844</a>
           </div>
         </div>
       </div>

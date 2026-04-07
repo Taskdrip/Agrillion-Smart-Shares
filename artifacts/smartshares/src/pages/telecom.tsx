@@ -42,7 +42,7 @@ const dataSchema = z.object({
 
 function RecipientToggle({ forSelf, onChange }: { forSelf: boolean; onChange: (v: boolean) => void }) {
   return (
-    <div className="flex bg-black/40 p-1 rounded-2xl border border-white/5 mb-4">
+    <div className="flex bg-muted/50 p-1 rounded-2xl border border-border mb-4">
       <button
         type="button"
         onClick={() => onChange(true)}
@@ -140,7 +140,7 @@ export default function Telecom() {
               if (isData) form.setValue("planCode", "");
             }}
             className={`flex flex-col items-center justify-center p-3 rounded-2xl border-2 transition-all ${
-              isSelected ? `${net.border} bg-white/5 scale-105 shadow-lg` : 'border-white/5 bg-black/40 hover:bg-white/5 hover:border-white/20'
+              isSelected ? `${net.border} bg-white/5 scale-105 shadow-lg` : 'border-border bg-muted/40 hover:bg-muted hover:border-primary/30'
             }`}
           >
             <div className={`w-10 h-10 rounded-full ${net.color} flex items-center justify-center font-bold ${net.text} mb-2 shadow-md`}>
@@ -165,7 +165,7 @@ export default function Telecom() {
               exit={{ opacity: 0, y: -50 }}
               className="absolute -top-4 left-0 right-0 z-50 p-4 bg-gradient-to-r from-primary to-accent rounded-2xl shadow-2xl flex items-center gap-4"
             >
-              <div className="bg-black/20 p-2 rounded-full text-white">
+              <div className="bg-muted p-2 rounded-full text-foreground">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <div className="text-black flex-1">
@@ -189,7 +189,7 @@ export default function Telecom() {
           <div className="absolute right-0 top-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl"></div>
           <div className="flex items-start gap-4 relative z-10">
             <div className="bg-primary p-3 rounded-2xl shadow-lg shadow-primary/20">
-              <TrendingUp className="w-8 h-8 text-white" />
+              <TrendingUp className="w-8 h-8 text-foreground" />
             </div>
             <div>
               <h1 className="text-2xl font-display font-bold mb-1">Spend to Earn</h1>
@@ -201,7 +201,7 @@ export default function Telecom() {
         </div>
 
         <Tabs defaultValue="airtime" className="w-full">
-          <TabsList className="w-full bg-black/50 p-1.5 rounded-2xl border border-white/5 mb-6 h-16">
+          <TabsList className="w-full bg-muted/50 p-1.5 rounded-2xl border border-border mb-6 h-16">
             <TabsTrigger value="airtime" className="w-1/2 rounded-xl data-[state=active]:bg-card data-[state=active]:text-foreground text-base font-semibold data-[state=active]:shadow-lg">
               <Smartphone className="w-5 h-5 mr-2 text-primary" /> Airtime
             </TabsTrigger>
@@ -211,13 +211,13 @@ export default function Telecom() {
           </TabsList>
 
           <TabsContent value="airtime">
-            <Card className="p-6 bg-card border-white/5 rounded-3xl shadow-xl">
+            <Card className="p-6 bg-card border-border rounded-3xl shadow-xl">
               <form onSubmit={airtimeForm.handleSubmit(onAirtimeSubmit)} className="space-y-5">
                 {renderNetworkSelector(airtimeForm)}
 
                 <RecipientToggle forSelf={airtimeForSelf} onChange={handleAirtimeForSelfChange} />
                 
-                <div className="bg-black/40 rounded-2xl p-4 border border-white/5">
+                <div className="bg-muted/40 rounded-2xl p-4 border border-border">
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
                     {airtimeForSelf ? "Your Phone Number" : "Recipient's Phone Number"}
                   </label>
@@ -226,7 +226,7 @@ export default function Telecom() {
                     {...airtimeForm.register("phone")}
                     placeholder="080..."
                     readOnly={airtimeForSelf && !!user?.phone}
-                    className={`h-12 bg-transparent text-xl font-bold border-none px-0 focus-visible:ring-0 placeholder:text-white/20 ${airtimeForSelf && user?.phone ? "text-muted-foreground" : "text-foreground"}`}
+                    className={`h-12 bg-transparent text-xl font-bold border-none px-0 focus-visible:ring-0 placeholder:text-foreground/20 ${airtimeForSelf && user?.phone ? "text-muted-foreground" : "text-foreground"}`}
                   />
                   {!airtimeForSelf && (
                     <p className="text-[10px] text-accent mt-1 font-medium">Enter the phone number you want to recharge</p>
@@ -234,11 +234,11 @@ export default function Telecom() {
                   {airtimeForm.formState.errors.phone && <p className="text-destructive text-xs mt-1">{airtimeForm.formState.errors.phone.message}</p>}
                 </div>
                 
-                <div className="bg-black/40 rounded-2xl p-4 border border-white/5">
+                <div className="bg-muted/40 rounded-2xl p-4 border border-border">
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Amount (₦)</label>
                   <div className="flex items-center">
                     <span className="text-2xl font-bold text-muted-foreground mr-2">₦</span>
-                    <Input {...airtimeForm.register("amount")} type="number" placeholder="1000" className="h-12 bg-transparent text-3xl font-display font-bold border-none px-0 focus-visible:ring-0 text-gold placeholder:text-white/10" />
+                    <Input {...airtimeForm.register("amount")} type="number" placeholder="1000" className="h-12 bg-transparent text-3xl font-display font-bold border-none px-0 focus-visible:ring-0 text-gold placeholder:text-foreground/10" />
                   </div>
                   {airtimeForm.formState.errors.amount && <p className="text-destructive text-xs mt-1">{airtimeForm.formState.errors.amount.message}</p>}
                 </div>
@@ -255,13 +255,13 @@ export default function Telecom() {
           </TabsContent>
 
           <TabsContent value="data">
-            <Card className="p-6 bg-card border-white/5 rounded-3xl shadow-xl">
+            <Card className="p-6 bg-card border-border rounded-3xl shadow-xl">
               <form onSubmit={dataForm.handleSubmit(onDataSubmit)} className="space-y-5">
                 {renderNetworkSelector(dataForm, true)}
 
                 <RecipientToggle forSelf={dataForSelf} onChange={handleDataForSelfChange} />
                 
-                <div className="bg-black/40 rounded-2xl p-4 border border-white/5">
+                <div className="bg-muted/40 rounded-2xl p-4 border border-border">
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">
                     {dataForSelf ? "Your Phone Number" : "Recipient's Phone Number"}
                   </label>
@@ -270,7 +270,7 @@ export default function Telecom() {
                     {...dataForm.register("phone")}
                     placeholder="080..."
                     readOnly={dataForSelf && !!user?.phone}
-                    className={`h-12 bg-transparent text-xl font-bold border-none px-0 focus-visible:ring-0 placeholder:text-white/20 ${dataForSelf && user?.phone ? "text-muted-foreground" : "text-foreground"}`}
+                    className={`h-12 bg-transparent text-xl font-bold border-none px-0 focus-visible:ring-0 placeholder:text-foreground/20 ${dataForSelf && user?.phone ? "text-muted-foreground" : "text-foreground"}`}
                   />
                   {!dataForSelf && (
                     <p className="text-[10px] text-accent mt-1 font-medium">Enter the phone number to receive data</p>
@@ -278,7 +278,7 @@ export default function Telecom() {
                   {dataForm.formState.errors.phone && <p className="text-destructive text-xs mt-1">{dataForm.formState.errors.phone.message}</p>}
                 </div>
                 
-                <div className="bg-black/40 rounded-2xl p-4 border border-white/5">
+                <div className="bg-muted/40 rounded-2xl p-4 border border-border">
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Select Data Plan</label>
                   <div className="relative">
                     <select 
@@ -290,12 +290,12 @@ export default function Telecom() {
                         dataForm.setValue("planCode", e.target.value);
                       }}
                     >
-                      <option value="" className="bg-black">Choose a plan...</option>
+                      <option value="" className="bg-card">Choose a plan...</option>
                       {loadingPlans ? (
-                        <option disabled className="bg-black">Loading plans...</option>
+                        <option disabled className="bg-card">Loading plans...</option>
                       ) : (
                         dataPlans.map(plan => (
-                          <option key={plan.code} value={plan.code} className="bg-black py-2">
+                          <option key={plan.code} value={plan.code} className="bg-card py-2">
                             {plan.name} - ₦{plan.amount}
                           </option>
                         ))

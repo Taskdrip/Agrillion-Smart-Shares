@@ -44,9 +44,9 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex relative overflow-hidden bg-black">
+    <div className="min-h-screen flex relative overflow-hidden bg-background">
       <div className="absolute inset-0 z-0">
-        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/20 via-black to-black opacity-60"></div>
+        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/20 dark:via-black dark:to-black via-background/80 to-background/60 opacity-60"></div>
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-accent/10 rounded-full blur-[120px]" />
       </div>
 
@@ -75,7 +75,7 @@ export default function Login() {
               <Input 
                 {...register("identifier")}
                 placeholder="Email or Phone Number" 
-                className="bg-black/80 border-white/10 h-14 rounded-xl px-4 text-lg focus:border-accent focus:ring-accent"
+                className="bg-input border-border h-14 rounded-xl px-4 text-lg focus:border-accent focus:ring-accent"
               />
               {errors.identifier && <p className="text-destructive text-sm mt-1">{errors.identifier.message}</p>}
             </div>
@@ -85,7 +85,7 @@ export default function Login() {
                 {...register("password")}
                 type="password"
                 placeholder="Password" 
-                className="bg-black/80 border-white/10 h-14 rounded-xl px-4 text-lg focus:border-accent focus:ring-accent"
+                className="bg-input border-border h-14 rounded-xl px-4 text-lg focus:border-accent focus:ring-accent"
               />
               {errors.password && <p className="text-destructive text-sm mt-1">{errors.password.message}</p>}
             </div>

@@ -48,11 +48,11 @@ export default function Dashboard() {
       <div className="space-y-6 pb-20 md:pb-0">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-white">Spend and Earn AG Shares</h1>
+            <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">Spend and Earn AG Shares</h1>
             <p className="text-muted-foreground mt-1">Welcome back. Your wealth engine is running.</p>
           </div>
           {agId && (
-            <div className="flex items-center gap-2 bg-black/40 border border-gold/20 rounded-2xl px-4 py-2 self-start md:self-auto">
+            <div className="flex items-center gap-2 bg-muted/40 border border-gold/20 rounded-2xl px-4 py-2 self-start md:self-auto">
               <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
               <span className="text-[10px] text-muted-foreground font-semibold uppercase tracking-wider">Member ID</span>
               <span className="font-mono font-bold text-gold text-sm tracking-widest">{agId}</span>
@@ -74,7 +74,7 @@ export default function Dashboard() {
             </h2>
             <div className="mt-4">
               <Link href="/wallet">
-                <Button size="sm" className="w-full bg-black text-white hover:bg-black/80 rounded-xl">
+                <Button size="sm" className="w-full bg-foreground text-background hover:bg-foreground/80 rounded-xl">
                   Fund Wallet
                 </Button>
               </Link>
@@ -97,7 +97,7 @@ export default function Dashboard() {
                 <p className="font-bold text-black text-sm">₦{(shareBalance?.valueInNaira || 0).toLocaleString()}</p>
               </div>
               <Link href="/shares">
-                <Button size="sm" className="bg-black text-gold hover:bg-black/90 rounded-xl px-6">
+                <Button size="sm" className="bg-foreground text-accent hover:bg-foreground/80 rounded-xl px-6">
                   Earn
                 </Button>
               </Link>
@@ -134,26 +134,26 @@ export default function Dashboard() {
         {/* Quick Actions Row */}
         <div className="grid grid-cols-4 gap-3 md:gap-4">
           <Link href="/shares">
-            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-white/10 bg-primary/10 hover:bg-primary/20 text-primary border-primary/30">
+            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary border-primary/30">
               <TrendingUp className="w-6 h-6" />
               <span className="text-xs font-bold">Get Shares</span>
             </Button>
           </Link>
           <Link href="/shares">
-            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-white/10 bg-accent/10 hover:bg-accent/20 text-accent border-accent/30">
+            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-accent/30 bg-accent/10 hover:bg-accent/20 text-accent border-accent/30">
               <Wallet className="w-6 h-6" />
               <span className="text-xs font-bold">Get Cash</span>
             </Button>
           </Link>
           <Link href="/telecom">
-            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-white/10 bg-card hover:bg-card/80 text-foreground">
-              <Smartphone className="w-6 h-6 text-white" />
+            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-border bg-card hover:bg-card/80 text-foreground">
+              <Smartphone className="w-6 h-6 text-foreground" />
               <span className="text-xs font-semibold">Buy Airtime</span>
             </Button>
           </Link>
           <Link href="/bills">
-            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-white/10 bg-card hover:bg-card/80 text-foreground">
-              <Receipt className="w-6 h-6 text-white" />
+            <Button variant="outline" className="w-full h-auto py-4 flex flex-col gap-2 rounded-2xl border-border bg-card hover:bg-card/80 text-foreground">
+              <Receipt className="w-6 h-6 text-foreground" />
               <span className="text-xs font-semibold">Pay Bills</span>
             </Button>
           </Link>
@@ -161,12 +161,12 @@ export default function Dashboard() {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Live Engine Card */}
-          <Card className="p-6 bg-card border-white/10 lg:col-span-2 rounded-3xl flex flex-col">
+          <Card className="p-6 bg-card border-border lg:col-span-2 rounded-3xl flex flex-col">
             <div className="flex justify-between items-start mb-6">
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <div className="w-2 h-2 rounded-full bg-primary pulse-dot"></div>
-                  <h3 className="font-semibold text-white/80 uppercase tracking-widest text-xs">Live Share Price</h3>
+                  <h3 className="font-semibold text-foreground/80 uppercase tracking-widest text-xs">Live Share Price</h3>
                 </div>
                 <h2 className="text-5xl font-display font-bold text-gold">₦{sharePrice?.currentPrice?.toFixed(2) || "0.00"}</h2>
                 <div className="flex items-center gap-2 mt-2">
@@ -187,9 +187,9 @@ export default function Dashboard() {
             </div>
 
             {/* Scarcity Progress Bar */}
-            <div className="bg-black/50 p-4 rounded-2xl border border-white/5 mb-6">
+            <div className="bg-muted/50 p-4 rounded-2xl border border-border mb-6">
               <div className="flex justify-between text-xs mb-2">
-                <span className="text-white/80">Scarcity Engine</span>
+                <span className="text-foreground/80">Scarcity Engine</span>
                 <span className="text-accent font-bold">Only {((sharePrice?.nextTierAt || 0) - (sharePrice?.totalSold || 0)).toLocaleString()} left at this price</span>
               </div>
               <Progress value={sharePrice?.scarcityPercentage || 0} className="h-2.5 bg-secondary" indicatorColor="bg-primary" />
@@ -224,29 +224,29 @@ export default function Dashboard() {
 
           {/* Demand Engine & Activity */}
           <div className="space-y-6 lg:col-span-1">
-            <Card className="p-6 bg-gradient-to-br from-[#1a1a1a] to-black border-white/5 rounded-3xl relative overflow-hidden">
+            <Card className="p-6 bg-gradient-to-br from-muted/80 to-muted/40 border-border rounded-3xl relative overflow-hidden">
               <div className="absolute -right-4 -top-4 opacity-5">
-                <Brain className="w-32 h-32 text-white" />
+                <Brain className="w-32 h-32 text-foreground" />
               </div>
               <div className="flex items-center gap-2 mb-4">
                 <Activity className="w-5 h-5 text-accent" />
-                <h3 className="font-semibold text-white/80">AI Demand Engine</h3>
+                <h3 className="font-semibold text-foreground/80">AI Demand Engine</h3>
               </div>
               
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Velocity</p>
-                  <p className="text-xl font-bold text-white">{demand?.velocity || 0} <span className="text-xs font-normal">tx/hr</span></p>
+                  <p className="text-xl font-bold text-foreground">{demand?.velocity || 0} <span className="text-xs font-normal">tx/hr</span></p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">24h Volume</p>
-                  <p className="text-xl font-bold text-white">{(demand?.volume24h || 0) / 1000}k <span className="text-xs font-normal">AG</span></p>
+                  <p className="text-xl font-bold text-foreground">{(demand?.volume24h || 0) / 1000}k <span className="text-xs font-normal">AG</span></p>
                 </div>
               </div>
 
-              <div className="bg-white/5 rounded-xl p-4 border border-white/10">
+              <div className="bg-muted rounded-xl p-4 border border-border">
                 <div className="flex justify-between items-center mb-1">
-                  <p className="text-sm text-white/80">Demand Multiplier</p>
+                  <p className="text-sm text-foreground/80">Demand Multiplier</p>
                   <p className="text-lg font-display font-bold text-gold">{demand?.multiplier?.toFixed(2) || "1.00"}x</p>
                 </div>
                 <p className="text-[10px] text-primary font-semibold flex items-center gap-1">
@@ -255,9 +255,9 @@ export default function Dashboard() {
               </div>
             </Card>
 
-            <Card className="p-6 border-white/5 rounded-3xl bg-card flex flex-col h-[320px]">
+            <Card className="p-6 border-border rounded-3xl bg-card flex flex-col h-[320px]">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="font-semibold text-white">Recent Activity</h3>
+                <h3 className="font-semibold text-foreground">Recent Activity</h3>
                 <Link href="/wallet">
                   <span className="text-xs text-accent hover:underline cursor-pointer">View All</span>
                 </Link>
@@ -266,12 +266,12 @@ export default function Dashboard() {
               <div className="flex-1 overflow-y-auto pr-2 space-y-3 hide-scrollbar">
                 {txData?.transactions && txData.transactions.length > 0 ? (
                   txData.transactions.slice(0, 6).map((tx) => (
-                    <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-white/5 transition-colors">
+                    <div key={tx.id} className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/20 transition-colors">
                       <div className="flex items-center gap-3">
                         <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
                           ['fund', 'cashback', 'earn', 'share_buy'].includes(tx.type)
                             ? 'bg-primary/20 text-primary' 
-                            : 'bg-white/10 text-white'
+                            : 'bg-muted text-foreground'
                         }`}>
                           {tx.type === 'fund' ? <ArrowDownRight className="w-4 h-4" /> : 
                            tx.type === 'withdraw' ? <ArrowUpRight className="w-4 h-4" /> :
@@ -279,14 +279,14 @@ export default function Dashboard() {
                            <Receipt className="w-4 h-4" />}
                         </div>
                         <div>
-                          <p className="font-medium text-xs text-white/90 truncate max-w-[120px]">{tx.description}</p>
+                          <p className="font-medium text-xs text-foreground/90 truncate max-w-[120px]">{tx.description}</p>
                           <p className="text-[10px] text-muted-foreground">{(() => { const d = tx.createdAt ? new Date(tx.createdAt) : null; return d && !isNaN(d.getTime()) ? format(d, 'MMM dd, HH:mm') : '—'; })()}</p>
                         </div>
                       </div>
                       <div className="text-right">
                         <p className={`font-bold text-xs ${
                           tx.type.includes('share') && tx.description.includes('AG') ? 'text-gold' : 
-                          ['fund', 'cashback', 'earn', 'share_sell'].includes(tx.type) ? 'text-primary' : 'text-white'
+                          ['fund', 'cashback', 'earn', 'share_sell'].includes(tx.type) ? 'text-primary' : 'text-foreground'
                         }`}>
                           {['fund', 'cashback', 'earn', 'share_sell'].includes(tx.type) ? '+' : '-'}
                           {tx.type.includes('share') && tx.description.includes('AG') ? '' : '₦'}

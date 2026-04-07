@@ -29,7 +29,7 @@ export default function Admin() {
       <div className="space-y-8">
         <header className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-display font-bold text-white flex items-center gap-2">
+            <h1 className="text-3xl font-display font-bold text-foreground flex items-center gap-2">
               <Settings2 className="w-8 h-8 text-primary" /> Admin Command Center
             </h1>
             <p className="text-muted-foreground mt-1">Platform overview and management.</p>
@@ -45,14 +45,14 @@ export default function Admin() {
           </div>
         )}
 
-        <Card className="p-0 border-white/5 bg-card overflow-hidden">
-          <div className="p-6 border-b border-white/5">
+        <Card className="p-0 border-border bg-card overflow-hidden">
+          <div className="p-6 border-b border-border">
             <h2 className="text-xl font-bold">User Management</h2>
           </div>
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-black/50">
-                <TableRow className="border-white/5 hover:bg-transparent">
+              <TableHeader className="bg-muted/50">
+                <TableRow className="border-border hover:bg-transparent">
                   <TableHead>User</TableHead>
                   <TableHead>Contact</TableHead>
                   <TableHead className="text-right">Wallet Bal (₦)</TableHead>
@@ -62,8 +62,8 @@ export default function Admin() {
               </TableHeader>
               <TableBody>
                 {usersData?.users.map((u) => (
-                  <TableRow key={u.id} className="border-white/5 border-b hover:bg-secondary/30">
-                    <TableCell className="font-medium text-white">
+                  <TableRow key={u.id} className="border-border border-b hover:bg-secondary/30">
+                    <TableCell className="font-medium text-foreground">
                       {u.name} {u.isAdmin && <span className="ml-2 text-[10px] bg-primary/20 text-primary px-2 py-0.5 rounded">ADMIN</span>}
                     </TableCell>
                     <TableCell className="text-muted-foreground text-sm">{u.email || u.phone}</TableCell>
@@ -83,12 +83,12 @@ export default function Admin() {
 
 function StatCard({ title, value, icon: Icon, color }: { title: string, value: string | number, icon: any, color: string }) {
   return (
-    <Card className="p-6 bg-card border-white/5 relative overflow-hidden group">
+    <Card className="p-6 bg-card border-border relative overflow-hidden group">
       <div className={`absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity ${color}`}>
         <Icon className="w-16 h-16" />
       </div>
       <p className="text-sm font-medium text-muted-foreground mb-1">{title}</p>
-      <h3 className="text-3xl font-display font-bold text-white">{value}</h3>
+      <h3 className="text-3xl font-display font-bold text-foreground">{value}</h3>
     </Card>
   );
 }

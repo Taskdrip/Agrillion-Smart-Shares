@@ -154,31 +154,31 @@ export default function Bills() {
         </div>
 
         <Tabs defaultValue="power" className="w-full">
-          <TabsList className="w-full bg-black/50 p-1.5 rounded-2xl border border-white/5 mb-6 h-16">
-            <TabsTrigger value="power" className="w-1/2 rounded-xl data-[state=active]:bg-card data-[state=active]:text-white text-base font-semibold">
+          <TabsList className="w-full bg-muted/50 p-1.5 rounded-2xl border border-border mb-6 h-16">
+            <TabsTrigger value="power" className="w-1/2 rounded-xl data-[state=active]:bg-card data-[state=active]:text-foreground text-base font-semibold">
               <Zap className="w-5 h-5 mr-2 text-yellow-400" /> Electricity
             </TabsTrigger>
-            <TabsTrigger value="tv" className="w-1/2 rounded-xl data-[state=active]:bg-card data-[state=active]:text-white text-base font-semibold">
+            <TabsTrigger value="tv" className="w-1/2 rounded-xl data-[state=active]:bg-card data-[state=active]:text-foreground text-base font-semibold">
               <Tv className="w-5 h-5 mr-2 text-blue-400" /> TV & Streaming
             </TabsTrigger>
           </TabsList>
 
           {/* ELECTRICITY TAB */}
           <TabsContent value="power">
-            <Card className="p-6 bg-card border-white/5 rounded-3xl shadow-xl">
+            <Card className="p-6 bg-card border-border rounded-3xl shadow-xl">
               <form onSubmit={powerForm.handleSubmit(onPowerSubmit)} className="space-y-5">
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Select DISCO</label>
-                  <select {...powerForm.register("disco")} className="w-full h-14 bg-black/40 border border-white/10 rounded-xl px-4 text-white text-sm">
+                  <select {...powerForm.register("disco")} className="w-full h-14 bg-input border border-border rounded-xl px-4 text-foreground text-sm">
                     {DISCOS.map(d => (
-                      <option key={d.value} value={d.value} className="bg-black">{d.label}</option>
+                      <option key={d.value} value={d.value} className="bg-card">{d.label}</option>
                     ))}
                   </select>
                 </div>
 
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Meter Number</label>
-                  <Input {...powerForm.register("meterNumber")} placeholder="Enter meter number" className="h-14 bg-black/40 text-lg rounded-xl border-white/10" />
+                  <Input {...powerForm.register("meterNumber")} placeholder="Enter meter number" className="h-14 bg-input text-lg rounded-xl border-border" />
                 </div>
 
                 <div className="flex gap-6">
@@ -192,9 +192,9 @@ export default function Bills() {
 
                 <div>
                   <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 block">Amount (₦)</label>
-                  <div className="relative bg-black/40 rounded-xl border border-white/10 flex items-center px-4">
+                  <div className="relative bg-input rounded-xl border border-border flex items-center px-4">
                     <span className="text-2xl font-bold text-muted-foreground mr-2">₦</span>
-                    <Input {...powerForm.register("amount")} type="number" className="h-14 bg-transparent text-3xl font-display font-bold border-none px-0 focus-visible:ring-0 text-gold placeholder:text-white/20" />
+                    <Input {...powerForm.register("amount")} type="number" className="h-14 bg-transparent text-3xl font-display font-bold border-none px-0 focus-visible:ring-0 text-gold placeholder:text-foreground/20" />
                   </div>
                 </div>
 
@@ -219,7 +219,7 @@ export default function Bills() {
 
           {/* TV & STREAMING TAB */}
           <TabsContent value="tv">
-            <Card className="p-6 bg-card border-white/5 rounded-3xl shadow-xl">
+            <Card className="p-6 bg-card border-border rounded-3xl shadow-xl">
               <form onSubmit={tvForm.handleSubmit(onTvSubmit)} className="space-y-5">
                 {/* Provider selector */}
                 <div>
@@ -233,11 +233,11 @@ export default function Bills() {
                         className={`flex flex-col items-center justify-center p-3 rounded-2xl border-2 transition-all ${
                           selectedProvider === p.value
                             ? "border-blue-500 bg-blue-500/10 scale-105 shadow-lg"
-                            : "border-white/5 bg-black/40 hover:bg-white/5 hover:border-white/20"
+                            : "border-border bg-muted/40 hover:bg-muted hover:border-primary/30"
                         }`}
                       >
                         <span className="text-2xl mb-1">{p.icon}</span>
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">{p.label}</span>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-foreground/80">{p.label}</span>
                       </button>
                     ))}
                   </div>
@@ -251,7 +251,7 @@ export default function Bills() {
                   <Input
                     {...tvForm.register("smartcard")}
                     placeholder={selectedProvider === "showmax" ? "Phone number or email" : "Enter your IUC / smartcard number"}
-                    className="h-14 bg-black/40 text-lg rounded-xl border-white/10"
+                    className="h-14 bg-input text-lg rounded-xl border-border"
                   />
                 </div>
 
@@ -261,10 +261,10 @@ export default function Bills() {
                   <select
                     value={tvForm.watch("planCode")}
                     onChange={onPackageChange}
-                    className="w-full h-14 bg-black/40 border border-white/10 rounded-xl px-4 text-white text-sm"
+                    className="w-full h-14 bg-input border border-border rounded-xl px-4 text-white text-sm"
                   >
                     {packages.map(pkg => (
-                      <option key={pkg.code} value={pkg.code} className="bg-black">{pkg.label}</option>
+                      <option key={pkg.code} value={pkg.code} className="bg-card">{pkg.label}</option>
                     ))}
                   </select>
                 </div>

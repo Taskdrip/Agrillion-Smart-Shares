@@ -63,9 +63,9 @@ export default function Register() {
   };
 
   return (
-    <div className="min-h-screen flex relative overflow-hidden bg-black py-10">
+    <div className="min-h-screen flex relative overflow-hidden bg-background py-10">
       <div className="absolute inset-0 z-0">
-        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/20 via-black to-black opacity-60"></div>
+        <div className="absolute top-0 left-0 w-full h-full bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/20 dark:via-black dark:to-black via-background/80 to-background/60 opacity-60"></div>
         <div className="absolute bottom-0 right-0 w-96 h-96 bg-accent/10 rounded-full blur-[120px]" />
       </div>
 
@@ -94,27 +94,27 @@ export default function Register() {
                 className="space-y-4"
               >
                 <div>
-                  <Input {...register("name")} placeholder="Full Name" className="bg-black/80 border-white/10 h-12 rounded-xl focus:border-accent focus:ring-accent" />
+                  <Input {...register("name")} placeholder="Full Name" className="bg-input border-border h-12 rounded-xl focus:border-accent focus:ring-accent" />
                   {errors.name && <p className="text-destructive text-sm mt-1">{errors.name.message}</p>}
                 </div>
                 
                 <div>
-                  <Input {...register("email")} type="email" placeholder="Email Address (Optional)" className="bg-black/80 border-white/10 h-12 rounded-xl focus:border-accent focus:ring-accent" />
+                  <Input {...register("email")} type="email" placeholder="Email Address (Optional)" className="bg-input border-border h-12 rounded-xl focus:border-accent focus:ring-accent" />
                   {errors.email && <p className="text-destructive text-sm mt-1">{errors.email.message}</p>}
                 </div>
 
                 <div>
-                  <Input {...register("phone")} placeholder="Phone Number" className="bg-black/80 border-white/10 h-12 rounded-xl focus:border-accent focus:ring-accent" />
+                  <Input {...register("phone")} placeholder="Phone Number" className="bg-input border-border h-12 rounded-xl focus:border-accent focus:ring-accent" />
                   {errors.phone && <p className="text-destructive text-sm mt-1">{errors.phone.message}</p>}
                 </div>
                 
                 <div>
-                  <Input {...register("password")} type="password" placeholder="Password" className="bg-black/80 border-white/10 h-12 rounded-xl focus:border-accent focus:ring-accent" />
+                  <Input {...register("password")} type="password" placeholder="Password" className="bg-input border-border h-12 rounded-xl focus:border-accent focus:ring-accent" />
                   {errors.password && <p className="text-destructive text-sm mt-1">{errors.password.message}</p>}
                 </div>
 
                 <div>
-                  <Input {...register("referralCode")} placeholder="Referral Code (Optional)" className="bg-black/80 border-white/10 h-12 rounded-xl focus:border-accent focus:ring-accent" />
+                  <Input {...register("referralCode")} placeholder="Referral Code (Optional)" className="bg-input border-border h-12 rounded-xl focus:border-accent focus:ring-accent" />
                 </div>
 
                 <Button 
@@ -133,7 +133,7 @@ export default function Register() {
                 className="space-y-6"
               >
                 <div className="text-center">
-                  <p className="text-white mb-2">We sent a verification code to</p>
+                  <p className="text-foreground mb-2">We sent a verification code to</p>
                   <p className="font-bold text-gold text-lg">{formData?.phone}</p>
                 </div>
 
@@ -144,7 +144,7 @@ export default function Register() {
                     placeholder="Enter 6-digit OTP" 
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                    className="bg-black/80 border-white/10 h-14 rounded-xl text-center text-2xl tracking-[0.5em] font-display focus:border-accent focus:ring-accent"
+                    className="bg-input border-border h-14 rounded-xl text-center text-2xl tracking-[0.5em] font-display focus:border-accent focus:ring-accent"
                   />
                 </div>
 
@@ -158,7 +158,7 @@ export default function Register() {
                 
                 <button 
                   onClick={() => setStep(1)} 
-                  className="w-full text-sm text-muted-foreground hover:text-white mt-4"
+                  className="w-full text-sm text-muted-foreground hover:text-foreground mt-4"
                 >
                   Back to Details
                 </button>

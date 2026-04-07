@@ -54,7 +54,7 @@ export function AppLayout({ children }: AppLayoutProps) {
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col md:flex-row">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex flex-col w-64 fixed inset-y-0 left-0 bg-card/50 backdrop-blur-xl border-r border-border z-40">
+      <aside className="hidden md:flex flex-col w-64 fixed inset-y-0 left-0 bg-card backdrop-blur-xl border-r border-border z-40">
         <div className="p-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <img src="/logo.png" alt="AG Smart Shares" className="w-10 h-10 rounded-lg shadow-md" onError={(e) => (e.currentTarget.style.display = 'none')} />
