@@ -59,7 +59,7 @@ function RecipientToggle({ forSelf, onChange }: { forSelf: boolean; onChange: (v
           !forSelf ? "bg-accent text-black shadow-md" : "text-muted-foreground hover:text-foreground"
         }`}
       >
-        <Users className="w-4 h-4" /> For Someone Else
+        <Users className="w-4 h-4" /> For Others
       </button>
     </div>
   );
@@ -310,7 +310,7 @@ export default function Telecom() {
                   disabled={buyData.isPending || !dataForm.watch("planCode")} 
                   className="w-full h-16 rounded-2xl bg-accent hover:bg-accent/90 text-black text-lg font-bold shadow-[0_0_20px_rgba(212,175,55,0.3)] mt-6"
                 >
-                  {buyData.isPending ? <Loader2 className="animate-spin w-6 h-6" /> : `Buy Data for ${dataForSelf ? "Myself" : "Someone Else"} & Earn Shares`}
+                  {buyData.isPending ? <Loader2 className="animate-spin w-6 h-6" /> : `Buy Data for ${dataForSelf ? "Myself" : "Others"} & Earn Shares`}
                 </Button>
               </form>
             </Card>
