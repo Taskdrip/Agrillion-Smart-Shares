@@ -138,8 +138,8 @@ export default function Earn() {
   const totalPct = nokList.reduce((s, n) => s + n.sharePercentage, 0);
 
   // Fund withdrawal calculations
-  const sharesOwned = Number(shareBalance?.balance ?? 0);
-  const pricePerShare = Number(sharePrice?.price ?? 0);
+  const sharesOwned = Number(shareBalance?.shares ?? 0);
+  const pricePerShare = Number(sharePrice?.currentPrice ?? 0);
   const grossValue = sharesOwned * pricePerShare;
   const adminFee = grossValue * 0.10;
   const netWithdrawal = grossValue - adminFee;

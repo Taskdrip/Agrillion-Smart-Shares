@@ -123,7 +123,7 @@ export default function Bills() {
   const onPowerSubmit = async (data: any) => {
     try {
       const res = await payPower.mutateAsync({ data: { ...data, amount: Number(data.amount) } });
-      const total = (res.sharesEarned + (res.bonusShares || 0)).toFixed(4);
+      const total = res.sharesEarned.toFixed(4);
       toast({ title: "Electricity Paid!", description: `Token generated. Earned ${total} AG Shares!` });
       powerForm.reset();
     } catch (e: any) {
@@ -134,7 +134,7 @@ export default function Bills() {
   const onTvSubmit = async (data: any) => {
     try {
       const res = await payTv.mutateAsync({ data: { ...data, amount: Number(data.amount) } });
-      const total = (res.sharesEarned + (res.bonusShares || 0)).toFixed(4);
+      const total = res.sharesEarned.toFixed(4);
       toast({ title: "Subscription Active!", description: `Earned ${total} AG Shares!` });
       tvForm.reset();
     } catch (e: any) {

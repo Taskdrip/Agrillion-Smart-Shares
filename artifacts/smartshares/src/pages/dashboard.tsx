@@ -27,13 +27,13 @@ export default function Dashboard() {
   const { data: demand } = useGetShareDemand();
   
   // Refetch price history every 5 seconds for "live" feel
-  const { data: priceHistory } = useGetSharePriceHistory({ period: "1W" }, { query: { refetchInterval: 5000 } });
+  const { data: priceHistory } = useGetSharePriceHistory({ limit: 20 }, { query: { queryKey: ['shares', 'priceHistory'], refetchInterval: 5000 } });
 
   const totalValue = (wallet?.balance || 0) + (shareBalance?.valueInNaira || 0);
 
   // Parse chart data — guard against null/invalid timestamps
   const chartData = priceHistory?.history?.map(h => {
-    const d = h.timestamp ? new Date(h.timestamp) : null;
+    const d = h.recordedAt ? new Date(h.recordedAt) : null;
     return {
       time: d && !isNaN(d.getTime()) ? format(d, 'HH:mm') : '--:--',
       price: h.price
@@ -236,7 +236,7 @@ export default function Dashboard() {
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">Velocity</p>
-                  <p className="text-xl font-bold text-foreground">{demand?.velocity || 0} <span className="text-xs font-normal">tx/hr</span></p>
+                  <p className="text-xl font-bold text-foreground">{demand?.txVelocity || 0} <span className="text-xs font-normal">tx/hr</span></p>
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">24h Volume</p>
@@ -247,7 +247,7 @@ export default function Dashboard() {
               <div className="bg-muted rounded-xl p-4 border border-border">
                 <div className="flex justify-between items-center mb-1">
                   <p className="text-sm text-foreground/80">Demand Multiplier</p>
-                  <p className="text-lg font-display font-bold text-gold">{demand?.multiplier?.toFixed(2) || "1.00"}x</p>
+                  <p className="text-lg font-display font-bold text-gold">{demand?.demandMultiplier?.toFixed(2) || "1.00"}x</p>
                 </div>
                 <p className="text-[10px] text-primary font-semibold flex items-center gap-1">
                   <TrendingUp className="w-3 h-3" /> Price boosting active
