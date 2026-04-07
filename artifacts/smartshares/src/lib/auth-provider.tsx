@@ -21,11 +21,11 @@ const setupFetchInterceptor = () => {
     
     // Only intercept API calls
     if (token && url.includes("/api/")) {
-      init = init || {};
-      init.headers = {
-        ...init.headers,
-        Authorization: `Bearer ${token}`,
-      };
+      init = { ...(init || {}) };
+      // Use new Headers() to correctly copy Headers instances, plain objects, or arrays
+      const headers = new Headers((init.headers as HeadersInit) || {});
+      headers.set("Authorization", `Bearer ${token}`);
+      init.headers = headers;
     }
     
     const response = await originalFetch(input, init);
