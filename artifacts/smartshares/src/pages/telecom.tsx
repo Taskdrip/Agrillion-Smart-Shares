@@ -194,7 +194,7 @@ export default function Telecom() {
             <div>
               <h1 className="text-2xl font-display font-bold mb-1">Spend to Earn</h1>
               <p className="text-primary/90 text-sm font-medium">
-                Buy airtime/data — get <span className="text-gold font-bold">1–10% discount</span> converted to AG Shares automatically. Turn Your <span className="text-gold font-extrabold uppercase">Discounts</span> Into <span className="text-primary font-extrabold uppercase">Assets</span>.
+                Buy airtime/data — get <span className="text-gold font-bold">1–10% discount</span> converted to AG Shares automatically. Turn Your <span className="text-primary font-extrabold uppercase">Discounts</span> Into <span className="text-gold font-extrabold uppercase">Assets</span>.
               </p>
             </div>
           </div>
