@@ -26,9 +26,9 @@ import {
   CreditCard,
   ShieldCheck,
   ExternalLink,
+  AlertCircle,
 } from "lucide-react";
 
-// Extend window type for Paystack inline JS
 declare global {
   interface Window {
     PaystackPop: {
@@ -48,6 +48,69 @@ declare global {
 
 const API_BASE = "/api";
 
+// ── Nigerian banks ────────────────────────────────────────────────────────────
+const NIGERIAN_BANKS = [
+  { name: "Access Bank", code: "044" },
+  { name: "Citibank Nigeria", code: "023" },
+  { name: "Ecobank Nigeria", code: "050" },
+  { name: "Fidelity Bank", code: "070" },
+  { name: "First Bank of Nigeria", code: "011" },
+  { name: "First City Monument Bank (FCMB)", code: "214" },
+  { name: "Globus Bank", code: "00103" },
+  { name: "Guaranty Trust Bank (GTB)", code: "058" },
+  { name: "Heritage Bank", code: "030" },
+  { name: "Keystone Bank", code: "082" },
+  { name: "Kuda Bank", code: "50211" },
+  { name: "Moniepoint MFB", code: "50515" },
+  { name: "OPay Digital Services", code: "100004" },
+  { name: "Palmpay", code: "100033" },
+  { name: "Polaris Bank", code: "076" },
+  { name: "Providus Bank", code: "101" },
+  { name: "Stanbic IBTC Bank", code: "221" },
+  { name: "Standard Chartered Bank", code: "068" },
+  { name: "Sterling Bank", code: "232" },
+  { name: "Titan Trust Bank", code: "102" },
+  { name: "Union Bank of Nigeria", code: "032" },
+  { name: "United Bank for Africa (UBA)", code: "033" },
+  { name: "Unity Bank", code: "215" },
+  { name: "VFD Microfinance Bank", code: "566" },
+  { name: "Wema Bank", code: "035" },
+  { name: "Zenith Bank", code: "057" },
+];
+
+// ── Validation schemas ────────────────────────────────────────────────────────
+const withdrawSchema = z.object({
+  amount: z.coerce.number().min(100, "Minimum withdrawal is ₦100"),
+  bankCode: z.string().min(1, "Please select a bank"),
+  bankAccount: z
+    .string()
+    .min(10, "Account number must be 10 digits")
+    .max(10, "Account number must be 10 digits")
+    .regex(/^\d+$/, "Account number must contain only digits"),
+});
+
+const transferSchema = z.object({
+  amount: z.coerce.number().min(100, "Minimum transfer is ₦100"),
+  recipientPhone: z
+    .string()
+    .min(10, "Enter a valid phone number")
+    .max(14, "Enter a valid phone number")
+    .regex(/^(\+?234|0)\d{9,10}$/, "Enter a valid Nigerian phone number"),
+});
+
+type WithdrawForm = z.infer<typeof withdrawSchema>;
+type TransferForm = z.infer<typeof transferSchema>;
+
+// ── Field error helper ────────────────────────────────────────────────────────
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p className="mt-1.5 text-xs text-destructive flex items-center gap-1">
+      <AlertCircle className="w-3 h-3 flex-shrink-0" /> {message}
+    </p>
+  );
+}
+
 export default function WalletPage() {
   const { toast } = useToast();
   const { user } = useAuth();
@@ -64,58 +127,55 @@ export default function WalletPage() {
   const initFlw = useInitiateFlutterwavePayment();
 
   const fundForm = useForm({ defaultValues: { amount: 5000 } });
-  const withdrawForm = useForm({ defaultValues: { amount: 1000, bankAccount: "", bankCode: "" } });
-  const transferForm = useForm({ defaultValues: { amount: 100, recipientPhone: "" } });
 
-  // ── Paystack ─────────────────────────────────────────────────────────────
+  const withdrawForm = useForm<WithdrawForm>({
+    resolver: zodResolver(withdrawSchema),
+    defaultValues: { amount: 1000, bankCode: "", bankAccount: "" },
+  });
+
+  const transferForm = useForm<TransferForm>({
+    resolver: zodResolver(transferSchema),
+    defaultValues: { amount: 500, recipientPhone: "" },
+  });
+
+  const walletBalance = wallet?.balance || 0;
+
+  // ── Paystack ──────────────────────────────────────────────────────────────
   const onPayWithPaystack = async () => {
     const amount = Number(fundForm.getValues("amount"));
     if (!amount || amount < 100) {
       toast({ title: "Invalid amount", description: "Minimum deposit is ₦100", variant: "destructive" });
       return;
     }
-
     setPaystackLoading(true);
     try {
       const res = await fetch(`${API_BASE}/payments/paystack/initiate`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ amount, email: user?.email || `user${user?.id}@agsmartshares.ng` }),
       });
       const data = await res.json();
-
-      if (!res.ok || !data.accessCode) {
-        throw new Error(data.error || "Could not initiate payment");
-      }
+      if (!res.ok || !data.accessCode) throw new Error(data.error || "Could not initiate payment");
 
       const { accessCode, reference } = data;
-
       if (!window.PaystackPop) {
         toast({ title: "Paystack not loaded", description: "Please refresh and try again.", variant: "destructive" });
         return;
       }
-
       const popup = new window.PaystackPop();
       popup.resumeTransaction(accessCode, {
         onSuccess: async (transaction) => {
-          // Verify and credit immediately
           try {
             const verifyRes = await fetch(`${API_BASE}/payments/paystack/verify`, {
               method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
+              headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
               body: JSON.stringify({ reference: transaction.reference || reference }),
             });
             const verifyData = await verifyRes.json();
             if (verifyRes.ok) {
               toast({
-                title: "Wallet Funded! 🎉",
-                description: `₦${Number(verifyData.amount || amount).toLocaleString()} has been added to your wallet.`,
+                title: "Wallet Funded!",
+                description: `₦${Number(verifyData.amount || amount).toLocaleString()} added to your wallet.`,
               });
               setActiveModal(null);
               fundForm.reset();
@@ -123,11 +183,8 @@ export default function WalletPage() {
             } else {
               throw new Error(verifyData.error);
             }
-          } catch (e: any) {
-            toast({
-              title: "Payment received — verifying",
-              description: "Your payment is being verified. Balance will update shortly.",
-            });
+          } catch {
+            toast({ title: "Payment received — verifying", description: "Balance will update shortly." });
             setActiveModal(null);
             refetch();
           }
@@ -143,26 +200,20 @@ export default function WalletPage() {
     }
   };
 
-  // ── Flutterwave (secondary) ───────────────────────────────────────────────
+  // ── Flutterwave ───────────────────────────────────────────────────────────
   const onPayWithFlutterwave = async () => {
     const amount = Number(fundForm.getValues("amount"));
     if (!amount || amount < 100) {
       toast({ title: "Invalid amount", description: "Minimum deposit is ₦100", variant: "destructive" });
       return;
     }
-
     setFlutterwaveLoading(true);
     try {
-      const data = await initFlw.mutateAsync({
-        data: { amount, email: user?.email || "" },
-      });
+      const data = await initFlw.mutateAsync({ data: { amount, email: user?.email || "" } });
       const paymentLink = (data as any).paymentLink;
       if (paymentLink) {
         window.open(paymentLink, "_blank");
-        toast({
-          title: "Flutterwave opened",
-          description: "Complete your payment in the new tab. Your wallet will update automatically.",
-        });
+        toast({ title: "Flutterwave opened", description: "Complete your payment in the new tab." });
         setActiveModal(null);
       } else {
         throw new Error("No payment link received");
@@ -175,30 +226,48 @@ export default function WalletPage() {
   };
 
   // ── Withdraw ──────────────────────────────────────────────────────────────
-  const onWithdraw = async (data: any) => {
+  const onWithdraw = async (data: WithdrawForm) => {
+    if (data.amount > walletBalance) {
+      withdrawForm.setError("amount", { message: `Exceeds your balance of ₦${walletBalance.toLocaleString()}` });
+      return;
+    }
     try {
       await withdraw.mutateAsync({
-        data: { amount: Number(data.amount), bankAccount: data.bankAccount, bankCode: data.bankCode },
+        data: { amount: data.amount, bankAccount: data.bankAccount, bankCode: data.bankCode },
       });
-      toast({ title: "Withdrawal Initiated", description: "Funds are on the way to your bank." });
+      toast({
+        title: "Withdrawal Initiated",
+        description: `₦${data.amount.toLocaleString()} is being processed to your account.`,
+      });
       setActiveModal(null);
+      withdrawForm.reset();
       refetch();
     } catch (e: any) {
-      toast({ title: "Failed", description: e.message, variant: "destructive" });
+      const msg = e?.data?.error || e?.message || "Withdrawal failed";
+      toast({ title: "Withdrawal Failed", description: msg, variant: "destructive" });
     }
   };
 
   // ── Transfer ──────────────────────────────────────────────────────────────
-  const onTransfer = async (data: any) => {
+  const onTransfer = async (data: TransferForm) => {
+    if (data.amount > walletBalance) {
+      transferForm.setError("amount", { message: `Exceeds your balance of ₦${walletBalance.toLocaleString()}` });
+      return;
+    }
     try {
       await transfer.mutateAsync({
-        data: { amount: Number(data.amount), recipientPhone: data.recipientPhone },
+        data: { amount: data.amount, recipientPhone: data.recipientPhone },
       });
-      toast({ title: "Transfer Successful", description: "Funds sent to recipient." });
+      toast({
+        title: "Transfer Successful",
+        description: `₦${data.amount.toLocaleString()} sent to ${data.recipientPhone}.`,
+      });
       setActiveModal(null);
+      transferForm.reset();
       refetch();
     } catch (e: any) {
-      toast({ title: "Failed", description: e.message, variant: "destructive" });
+      const msg = e?.data?.error || e?.message || "Transfer failed";
+      toast({ title: "Transfer Failed", description: msg, variant: "destructive" });
     }
   };
 
@@ -217,7 +286,7 @@ export default function WalletPage() {
           </div>
           <p className="text-primary/80 font-semibold mb-2">Available Balance</p>
           <h2 className="text-5xl font-display font-bold text-foreground mb-8">
-            ₦{(wallet?.balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            ₦{walletBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </h2>
           <div className="flex flex-wrap gap-4 relative z-10">
             <Button
@@ -287,15 +356,11 @@ export default function WalletPage() {
           <DialogHeader>
             <DialogTitle className="text-2xl font-display text-foreground">Fund Wallet</DialogTitle>
           </DialogHeader>
-
           <div className="pt-4 space-y-6">
-            {/* Amount input */}
             <div>
               <label className="text-sm text-muted-foreground">Amount (₦)</label>
               <div className="relative mt-1">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-muted-foreground">
-                  ₦
-                </span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-muted-foreground">₦</span>
                 <Input
                   {...fundForm.register("amount")}
                   type="number"
@@ -303,7 +368,6 @@ export default function WalletPage() {
                   className="h-14 pl-8 text-lg bg-input border-border rounded-xl font-bold"
                 />
               </div>
-              {/* Quick amounts */}
               <div className="flex gap-2 mt-2">
                 {[1000, 2000, 5000, 10000].map((amt) => (
                   <button
@@ -317,8 +381,6 @@ export default function WalletPage() {
                 ))}
               </div>
             </div>
-
-            {/* Paystack — Primary */}
             <div className="space-y-3">
               <Button
                 type="button"
@@ -338,20 +400,15 @@ export default function WalletPage() {
                   </>
                 )}
               </Button>
-
               <p className="text-[11px] text-center text-muted-foreground">
                 Card · Bank Transfer · USSD · QR — Secured by Paystack
               </p>
             </div>
-
-            {/* Divider */}
             <div className="flex items-center gap-3">
               <div className="flex-1 border-t border-border" />
               <span className="text-xs text-muted-foreground font-medium">or use</span>
               <div className="flex-1 border-t border-border" />
             </div>
-
-            {/* Flutterwave — Secondary */}
             <Button
               type="button"
               onClick={onPayWithFlutterwave}
@@ -373,72 +430,152 @@ export default function WalletPage() {
       </Dialog>
 
       {/* ── Withdraw Modal ─────────────────────────────────────────────────── */}
-      <Dialog open={activeModal === "withdraw"} onOpenChange={(open) => !open && setActiveModal(null)}>
-        <DialogContent className="bg-card border-border rounded-3xl">
+      <Dialog
+        open={activeModal === "withdraw"}
+        onOpenChange={(open) => { if (!open) { setActiveModal(null); withdrawForm.reset(); } }}
+      >
+        <DialogContent className="bg-card border-border rounded-3xl max-w-md">
           <DialogHeader>
             <DialogTitle className="text-2xl font-display text-foreground">Withdraw Funds</DialogTitle>
           </DialogHeader>
-          <form onSubmit={withdrawForm.handleSubmit(onWithdraw)} className="space-y-4 pt-4">
+          <form onSubmit={withdrawForm.handleSubmit(onWithdraw)} className="space-y-5 pt-4">
+            {/* Amount */}
             <div>
-              <label className="text-sm text-muted-foreground">Amount (₦)</label>
-              <Input
-                {...withdrawForm.register("amount")}
-                type="number"
-                className="h-14 mt-1 text-lg bg-input border-border rounded-xl"
-              />
+              <label className="text-sm font-medium text-muted-foreground">Amount (₦)</label>
+              <div className="relative mt-1">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-muted-foreground">₦</span>
+                <Input
+                  {...withdrawForm.register("amount")}
+                  type="number"
+                  min={100}
+                  max={walletBalance}
+                  className="h-14 pl-8 text-lg bg-input border-border rounded-xl font-bold"
+                />
+              </div>
+              <FieldError message={withdrawForm.formState.errors.amount?.message} />
+              {/* Quick amounts */}
+              <div className="flex gap-2 mt-2">
+                {[1000, 5000, 10000, 20000].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    disabled={amt > walletBalance}
+                    onClick={() => withdrawForm.setValue("amount", amt, { shouldValidate: true })}
+                    className="flex-1 text-xs py-1.5 rounded-lg bg-muted hover:bg-primary/10 hover:text-primary border border-border transition-colors font-medium disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    ₦{amt.toLocaleString()}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Available: ₦{walletBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </p>
             </div>
+
+            {/* Bank selector */}
             <div>
-              <label className="text-sm text-muted-foreground">Account Number</label>
+              <label className="text-sm font-medium text-muted-foreground">Bank</label>
+              <select
+                {...withdrawForm.register("bankCode")}
+                className="w-full mt-1 h-14 px-4 text-sm bg-input border border-border rounded-xl text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+              >
+                <option value="">Select your bank…</option>
+                {NIGERIAN_BANKS.map((b) => (
+                  <option key={b.code} value={b.code}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+              <FieldError message={withdrawForm.formState.errors.bankCode?.message} />
+            </div>
+
+            {/* Account number */}
+            <div>
+              <label className="text-sm font-medium text-muted-foreground">Account Number</label>
               <Input
                 {...withdrawForm.register("bankAccount")}
-                className="h-14 mt-1 text-lg bg-input border-border rounded-xl"
+                type="text"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="10-digit account number"
+                className="h-14 mt-1 text-lg bg-input border-border rounded-xl tracking-widest"
               />
+              <FieldError message={withdrawForm.formState.errors.bankAccount?.message} />
             </div>
-            <div>
-              <label className="text-sm text-muted-foreground">Bank Code</label>
-              <Input
-                {...withdrawForm.register("bankCode")}
-                placeholder="e.g. 058 for GTB"
-                className="h-14 mt-1 text-lg bg-input border-border rounded-xl"
-              />
-            </div>
+
             <Button
               type="submit"
               disabled={withdraw.isPending}
-              className="w-full h-14 text-lg font-bold rounded-xl mt-2"
+              className="w-full h-14 bg-primary hover:bg-primary/90 text-white text-lg font-bold rounded-xl"
             >
-              {withdraw.isPending ? <Loader2 className="animate-spin" /> : "Withdraw"}
+              {withdraw.isPending ? <Loader2 className="animate-spin" /> : "Withdraw Funds"}
             </Button>
           </form>
         </DialogContent>
       </Dialog>
 
       {/* ── Transfer Modal ─────────────────────────────────────────────────── */}
-      <Dialog open={activeModal === "transfer"} onOpenChange={(open) => !open && setActiveModal(null)}>
-        <DialogContent className="bg-card border-border rounded-3xl">
+      <Dialog
+        open={activeModal === "transfer"}
+        onOpenChange={(open) => { if (!open) { setActiveModal(null); transferForm.reset(); } }}
+      >
+        <DialogContent className="bg-card border-border rounded-3xl max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-2xl font-display text-foreground">Send to Friend</DialogTitle>
+            <DialogTitle className="text-2xl font-display text-foreground">Send to Another User</DialogTitle>
           </DialogHeader>
-          <form onSubmit={transferForm.handleSubmit(onTransfer)} className="space-y-4 pt-4">
+          <form onSubmit={transferForm.handleSubmit(onTransfer)} className="space-y-5 pt-4">
+            {/* Amount */}
             <div>
-              <label className="text-sm text-muted-foreground">Amount (₦)</label>
-              <Input
-                {...transferForm.register("amount")}
-                type="number"
-                className="h-14 mt-1 text-lg bg-input border-border rounded-xl"
-              />
+              <label className="text-sm font-medium text-muted-foreground">Amount (₦)</label>
+              <div className="relative mt-1">
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 font-bold text-muted-foreground">₦</span>
+                <Input
+                  {...transferForm.register("amount")}
+                  type="number"
+                  min={100}
+                  max={walletBalance}
+                  className="h-14 pl-8 text-lg bg-input border-border rounded-xl font-bold"
+                />
+              </div>
+              <FieldError message={transferForm.formState.errors.amount?.message} />
+              <div className="flex gap-2 mt-2">
+                {[200, 500, 1000, 2000].map((amt) => (
+                  <button
+                    key={amt}
+                    type="button"
+                    disabled={amt > walletBalance}
+                    onClick={() => transferForm.setValue("amount", amt, { shouldValidate: true })}
+                    className="flex-1 text-xs py-1.5 rounded-lg bg-muted hover:bg-primary/10 hover:text-primary border border-border transition-colors font-medium disabled:opacity-30 disabled:cursor-not-allowed"
+                  >
+                    ₦{amt.toLocaleString()}
+                  </button>
+                ))}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Available: ₦{walletBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+              </p>
             </div>
+
+            {/* Recipient phone */}
             <div>
-              <label className="text-sm text-muted-foreground">Recipient Phone Number</label>
+              <label className="text-sm font-medium text-muted-foreground">Recipient Phone Number</label>
               <Input
                 {...transferForm.register("recipientPhone")}
+                type="tel"
+                inputMode="tel"
+                placeholder="e.g. 08012345678"
                 className="h-14 mt-1 text-lg bg-input border-border rounded-xl"
               />
+              <FieldError message={transferForm.formState.errors.recipientPhone?.message} />
+              <p className="text-xs text-muted-foreground mt-1">
+                The recipient must have an AG Smart Shares account with this phone number.
+              </p>
             </div>
+
             <Button
               type="submit"
               disabled={transfer.isPending}
-              className="w-full h-14 bg-primary text-lg font-bold rounded-xl mt-2"
+              className="w-full h-14 bg-primary hover:bg-primary/90 text-white text-lg font-bold rounded-xl"
             >
               {transfer.isPending ? <Loader2 className="animate-spin" /> : "Send Funds"}
             </Button>
