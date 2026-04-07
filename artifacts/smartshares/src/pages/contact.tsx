@@ -1,7 +1,7 @@
 import React from "react";
 import { AppLayout } from "@/components/layout/app-layout";
 import { Card } from "@/components/ui/card";
-import { Mail, Phone, MapPin, MessageCircle, Building2, HeadphonesIcon } from "lucide-react";
+import { Mail, Phone, MessageCircle, Building2, HeadphonesIcon, Clock } from "lucide-react";
 
 export default function Contact() {
   return (
@@ -112,6 +112,69 @@ export default function Contact() {
           </Card>
         </div>
 
+        {/* Office Hours */}
+        <Card className="p-6 bg-card border-border rounded-3xl">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-12 h-12 bg-accent/10 rounded-2xl flex items-center justify-center border border-accent/20">
+              <Clock className="w-6 h-6 text-gold" />
+            </div>
+            <div>
+              <h3 className="font-display font-bold text-lg text-foreground">Office Hours</h3>
+              <p className="text-xs text-muted-foreground mt-0.5">All times are local to each office</p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {/* Nigeria */}
+            <div className="bg-muted/40 rounded-2xl p-5 border border-border">
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-lg">🇳🇬</span>
+                <h4 className="font-bold text-foreground">Nigeria Office (WAT — UTC+1)</h4>
+              </div>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-muted-foreground">Monday – Friday</span>
+                  <span className="font-semibold text-foreground">8:00 AM – 6:00 PM</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-muted-foreground">Saturday</span>
+                  <span className="font-semibold text-foreground">9:00 AM – 2:00 PM</span>
+                </div>
+                <div className="flex justify-between items-center py-2">
+                  <span className="text-muted-foreground">Sunday</span>
+                  <span className="font-semibold text-destructive">Closed</span>
+                </div>
+              </div>
+            </div>
+
+            {/* US */}
+            <div className="bg-muted/40 rounded-2xl p-5 border border-border">
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-lg">🇺🇸</span>
+                <h4 className="font-bold text-foreground">US Headquarters (MST — UTC−7)</h4>
+              </div>
+              <div className="space-y-2 text-sm">
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-muted-foreground">Monday – Friday</span>
+                  <span className="font-semibold text-foreground">9:00 AM – 5:00 PM</span>
+                </div>
+                <div className="flex justify-between items-center py-2 border-b border-border">
+                  <span className="text-muted-foreground">Saturday</span>
+                  <span className="font-semibold text-destructive">Closed</span>
+                </div>
+                <div className="flex justify-between items-center py-2">
+                  <span className="text-muted-foreground">Sunday</span>
+                  <span className="font-semibold text-destructive">Closed</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p className="text-xs text-muted-foreground mt-4 text-center">
+            Outside office hours? Email us anytime — we respond within 24 hours on business days.
+          </p>
+        </Card>
+
         {/* Footer brand note */}
         <div className="text-center py-8 border-t border-border">
           <div className="flex items-center justify-center gap-3 mb-3">
@@ -124,7 +187,7 @@ export default function Contact() {
             <span className="font-display font-bold text-gold text-lg">AG Smart Shares</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            A product of <span className="text-foreground">Agrillion Global LLC</span> · Turn Your Discounts Into Assets
+            A product of <span className="text-foreground">Agrillion Global LLC</span>
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mt-4 text-xs text-muted-foreground">
             <a href="mailto:agrillionsmartshares@agrillionglobal.com" className="hover:text-gold transition-colors">
