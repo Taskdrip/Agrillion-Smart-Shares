@@ -314,8 +314,8 @@ router.post("/buy", requireAuth, async (req: AuthRequest, res) => {
 router.post("/sell", requireAuth, async (req: AuthRequest, res) => {
   try {
     const { amount } = req.body;
-    if (!amount || amount < 1) {
-      res.status(400).json({ error: "Amount must be at least 1 AG Share" });
+    if (!amount || Number(amount) <= 0) {
+      res.status(400).json({ error: "Amount must be greater than 0" });
       return;
     }
     const shareBalances = await db
