@@ -7,69 +7,129 @@ import { getSharePrice, getTransactionBonusRate, getVtuDiscount, CASHBACK_RATE, 
 
 const router = Router();
 
-// ─── VTpass configuration ────────────────────────────────────────────────────
-const VTPASS_API_KEY = process.env.VTPASS_API_KEY || "";
+// ─── VTU.ng — PRIMARY provider ────────────────────────────────────────────────
+const VTU_API_KEY    = process.env.VTU_API_KEY    || "";
+const VTU_SECRET_KEY = process.env.VTU_SECRET_KEY || "";
+const VTU_BASE_URL   = "https://api.vtu.ng";
+const VTU_ENABLED    = Boolean(VTU_API_KEY && VTU_SECRET_KEY);
+
+// VTU.ng network IDs
+const VTU_NETWORK_ID: Record<string, number> = {
+  mtn: 1, glo: 2, airtel: 3, "9mobile": 4,
+};
+
+// ─── VTPass — BACKUP provider ─────────────────────────────────────────────────
+const VTPASS_API_KEY    = process.env.VTPASS_API_KEY    || "";
 const VTPASS_SECRET_KEY = process.env.VTPASS_SECRET_KEY || "";
-const VTPASS_BASE_URL =
+const VTPASS_BASE_URL   =
   process.env.VTPASS_ENV === "production"
     ? "https://vtpass.com/api"
     : "https://sandbox.vtpass.com/api";
-
 const VTPASS_ENABLED = Boolean(VTPASS_API_KEY && VTPASS_SECRET_KEY);
 
-// Network → VTpass service ID mappings
+// VTPass service ID mappings
 const AIRTIME_SERVICE: Record<string, string> = {
-  mtn: "mtn",
-  airtel: "airtel",
-  glo: "glo",
-  "9mobile": "etisalat",
+  mtn: "mtn", airtel: "airtel", glo: "glo", "9mobile": "etisalat",
 };
-
 const DATA_SERVICE: Record<string, string> = {
-  mtn: "mtn-data",
-  airtel: "airtel-data",
-  glo: "glo-data",
-  "9mobile": "etisalat-data",
+  mtn: "mtn-data", airtel: "airtel-data", glo: "glo-data", "9mobile": "etisalat-data",
 };
 
-// ─── Fallback plans (used when VTpass keys are not configured) ───────────────
+// ─── Local fallback plans (no external API) ───────────────────────────────────
 const FALLBACK_PLANS: Record<string, Array<{ code: string; name: string; amount: number; validity: string }>> = {
   mtn: [
-    { code: "mtn-100mb-1d", name: "100MB", amount: 100, validity: "1 day" },
-    { code: "mtn-500mb-7d", name: "500MB", amount: 300, validity: "7 days" },
-    { code: "mtn-1gb-30d", name: "1GB", amount: 500, validity: "30 days" },
-    { code: "mtn-2gb-30d", name: "2GB", amount: 900, validity: "30 days" },
-    { code: "mtn-5gb-30d", name: "5GB", amount: 1500, validity: "30 days" },
-    { code: "mtn-10gb-30d", name: "10GB", amount: 2500, validity: "30 days" },
+    { code: "mtn-100mb-1d",  name: "100MB",  amount: 100,  validity: "1 day" },
+    { code: "mtn-500mb-7d",  name: "500MB",  amount: 300,  validity: "7 days" },
+    { code: "mtn-1gb-30d",   name: "1GB",    amount: 500,  validity: "30 days" },
+    { code: "mtn-2gb-30d",   name: "2GB",    amount: 900,  validity: "30 days" },
+    { code: "mtn-5gb-30d",   name: "5GB",    amount: 1500, validity: "30 days" },
+    { code: "mtn-10gb-30d",  name: "10GB",   amount: 2500, validity: "30 days" },
   ],
   airtel: [
-    { code: "airtel-100mb-1d", name: "100MB", amount: 100, validity: "1 day" },
-    { code: "airtel-500mb-7d", name: "500MB", amount: 300, validity: "7 days" },
-    { code: "airtel-1gb-30d", name: "1GB", amount: 500, validity: "30 days" },
-    { code: "airtel-2gb-30d", name: "2GB", amount: 900, validity: "30 days" },
-    { code: "airtel-5gb-30d", name: "5GB", amount: 1500, validity: "30 days" },
+    { code: "airtel-100mb-1d", name: "100MB", amount: 100,  validity: "1 day" },
+    { code: "airtel-500mb-7d", name: "500MB", amount: 300,  validity: "7 days" },
+    { code: "airtel-1gb-30d",  name: "1GB",   amount: 500,  validity: "30 days" },
+    { code: "airtel-2gb-30d",  name: "2GB",   amount: 900,  validity: "30 days" },
+    { code: "airtel-5gb-30d",  name: "5GB",   amount: 1500, validity: "30 days" },
   ],
   glo: [
-    { code: "glo-200mb-7d", name: "200MB", amount: 200, validity: "7 days" },
-    { code: "glo-1gb-30d", name: "1GB", amount: 500, validity: "30 days" },
-    { code: "glo-2gb-30d", name: "2GB", amount: 800, validity: "30 days" },
-    { code: "glo-5gb-30d", name: "5GB", amount: 1500, validity: "30 days" },
+    { code: "glo-200mb-7d",  name: "200MB", amount: 200,  validity: "7 days" },
+    { code: "glo-1gb-30d",   name: "1GB",   amount: 500,  validity: "30 days" },
+    { code: "glo-2gb-30d",   name: "2GB",   amount: 800,  validity: "30 days" },
+    { code: "glo-5gb-30d",   name: "5GB",   amount: 1500, validity: "30 days" },
   ],
   "9mobile": [
-    { code: "9mobile-100mb-1d", name: "100MB", amount: 100, validity: "1 day" },
-    { code: "9mobile-1gb-30d", name: "1GB", amount: 500, validity: "30 days" },
-    { code: "9mobile-2gb-30d", name: "2GB", amount: 1000, validity: "30 days" },
+    { code: "9mobile-100mb-1d", name: "100MB", amount: 100,  validity: "1 day" },
+    { code: "9mobile-1gb-30d",  name: "1GB",   amount: 500,  validity: "30 days" },
+    { code: "9mobile-2gb-30d",  name: "2GB",   amount: 1000, validity: "30 days" },
   ],
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 function generateRequestId(): string {
-  const now = new Date();
-  const ts = now.toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
+  const ts   = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
   const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
   return `${ts}${rand}`;
 }
 
+function extractValidity(name: string): string {
+  const m = name.match(/(\d+\s*(?:day|week|month|hr|hour)s?)/i);
+  return m ? m[1] : "30 days";
+}
+
+/** True when VTU.ng returns a success response */
+function isVtuSuccess(data: any): boolean {
+  if (!data) return false;
+  const status = (data.status ?? "").toString().toLowerCase();
+  return (
+    status === "success" ||
+    status === "true" ||
+    data.status === true ||
+    (data.code ?? "").toString().toLowerCase() === "success"
+  );
+}
+
+// ─── VTU.ng API calls ─────────────────────────────────────────────────────────
+async function vtuGet(path: string) {
+  const res = await fetch(`${VTU_BASE_URL}${path}`, {
+    headers: { Authorization: `Bearer ${VTU_SECRET_KEY}` },
+    signal: AbortSignal.timeout(15000),
+  });
+  return res.json() as Promise<any>;
+}
+
+async function vtuPost(path: string, body: Record<string, any>) {
+  const res = await fetch(`${VTU_BASE_URL}${path}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${VTU_SECRET_KEY}`,
+    },
+    body: JSON.stringify({ api_key: VTU_API_KEY, ...body }),
+    signal: AbortSignal.timeout(30000),
+  });
+  return res.json() as Promise<any>;
+}
+
+/** Fetch data plans from VTU.ng — returns normalised plan array */
+async function fetchVtuDataPlans(network: string) {
+  try {
+    const networkId = VTU_NETWORK_ID[network] || 1;
+    const data = await vtuGet(`/api/data?network_id=${networkId}`);
+    const items: any[] = data?.data || data?.plans || [];
+    if (!Array.isArray(items) || items.length === 0) return null;
+    return items.map((p: any) => ({
+      code:     `vtu:${p.id}`,                          // provider prefix for routing
+      name:     p.size || p.allowance || p.name || "Bundle",
+      amount:   parseFloat(p.price || p.amount || 0),
+      validity: p.validity || "30 days",
+    }));
+  } catch {
+    return null;
+  }
+}
+
+// ─── VTPass API calls ─────────────────────────────────────────────────────────
 async function vtpassGet(path: string) {
   const res = await fetch(`${VTPASS_BASE_URL}${path}`, {
     headers: { "api-key": VTPASS_API_KEY },
@@ -83,7 +143,7 @@ async function vtpassPost(body: Record<string, any>) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "api-key": VTPASS_API_KEY,
+      "api-key":    VTPASS_API_KEY,
       "secret-key": VTPASS_SECRET_KEY,
     },
     body: JSON.stringify(body),
@@ -92,14 +152,16 @@ async function vtpassPost(body: Record<string, any>) {
   return res.json() as Promise<any>;
 }
 
-async function fetchVtpassPlans(serviceID: string) {
+/** Fetch data plans from VTPass — returns normalised plan array */
+async function fetchVtpassDataPlans(serviceID: string) {
   try {
     const data = await vtpassGet(`/service-variations?serviceID=${serviceID}`);
-    const variations = data?.content?.variations || [];
+    const variations: any[] = data?.content?.variations || [];
+    if (variations.length === 0) return null;
     return variations.map((v: any) => ({
-      code: v.variation_code,
-      name: v.name,
-      amount: parseFloat(v.variation_amount),
+      code:     `vtp:${v.variation_code}`,               // provider prefix for routing
+      name:     v.name,
+      amount:   parseFloat(v.variation_amount),
       validity: extractValidity(v.name),
     }));
   } catch {
@@ -107,11 +169,128 @@ async function fetchVtpassPlans(serviceID: string) {
   }
 }
 
-function extractValidity(name: string): string {
-  const m = name.match(/(\d+\s*(?:day|week|month|hr|hour)s?)/i);
-  return m ? m[1] : "30 days";
+// ─── Unified external API: airtime ────────────────────────────────────────────
+/**
+ * Try VTU.ng first. On any failure, fall back to VTPass.
+ * Returns the provider that handled the transaction ("vtu" | "vtpass" | "simulated").
+ * Throws if both fail.
+ */
+async function callExternalAirtime(
+  network: string,
+  phone: string,
+  amount: number,
+): Promise<string> {
+  // 1 — VTU.ng (primary)
+  if (VTU_ENABLED) {
+    try {
+      const data = await vtuPost("/api/pay", {
+        mobile_number: phone,
+        network_id:    VTU_NETWORK_ID[network] || 1,
+        Ported_number: true,
+        mtype:         "VTU",
+        airtimeType:   "VTU",
+        amount,
+      });
+      if (isVtuSuccess(data)) return "vtu";
+      // VTU.ng replied but with a failure — log and fall through
+      console.warn("[VTU] Airtime failed:", data?.description || data?.message || data);
+    } catch (err) {
+      console.warn("[VTU] Airtime network error, falling back to VTPass:", err);
+    }
+  }
+
+  // 2 — VTPass (backup)
+  if (VTPASS_ENABLED) {
+    const payload = {
+      request_id:  generateRequestId(),
+      serviceID:   AIRTIME_SERVICE[network] || network,
+      billersCode: phone,
+      phone,
+      amount,
+    };
+    const data = await vtpassPost(payload);
+    if (data?.code === "000") return "vtpass";
+    throw new Error(data?.response_description || "Airtime transaction declined");
+  }
+
+  // 3 — No provider configured → simulate success (dev/demo mode)
+  return "simulated";
 }
 
+// ─── Unified external API: data ───────────────────────────────────────────────
+/**
+ * Plan code encodes the provider:
+ *   "vtu:{id}"   → call VTU.ng with that plan ID
+ *   "vtp:{code}" → call VTPass with that variation_code
+ *   else          → try VTU.ng first (if enabled), then VTPass
+ */
+async function callExternalData(
+  network: string,
+  phone: string,
+  planCode: string,
+  amount: number,
+): Promise<string> {
+  // ── Route by plan-code prefix ──────────────────────────────────────────────
+  if (planCode.startsWith("vtu:") && VTU_ENABLED) {
+    const planId = planCode.slice(4);
+    const data = await vtuPost("/api/data", {
+      mobile_number: phone,
+      network_id:    VTU_NETWORK_ID[network] || 1,
+      Ported_number: true,
+      plan:          parseInt(planId, 10),
+    });
+    if (isVtuSuccess(data)) return "vtu";
+    throw new Error(data?.description || data?.message || "Data purchase declined by VTU");
+  }
+
+  if (planCode.startsWith("vtp:") && VTPASS_ENABLED) {
+    const variationCode = planCode.slice(4);
+    const data = await vtpassPost({
+      request_id:     generateRequestId(),
+      serviceID:      DATA_SERVICE[network] || `${network}-data`,
+      billersCode:    phone,
+      phone,
+      variation_code: variationCode,
+    });
+    if (data?.code === "000") return "vtpass";
+    throw new Error(data?.response_description || "Data transaction declined by VTPass");
+  }
+
+  // ── No prefix (local fallback plans or unknown) — try providers in order ──
+  // 1 — VTU.ng
+  if (VTU_ENABLED) {
+    try {
+      // Without a specific plan ID we use amount-based purchase
+      const data = await vtuPost("/api/data", {
+        mobile_number: phone,
+        network_id:    VTU_NETWORK_ID[network] || 1,
+        Ported_number: true,
+        amount,
+      });
+      if (isVtuSuccess(data)) return "vtu";
+      console.warn("[VTU] Data failed:", data?.description || data);
+    } catch (err) {
+      console.warn("[VTU] Data network error, falling back to VTPass:", err);
+    }
+  }
+
+  // 2 — VTPass
+  if (VTPASS_ENABLED) {
+    const data = await vtpassPost({
+      request_id:     generateRequestId(),
+      serviceID:      DATA_SERVICE[network] || `${network}-data`,
+      billersCode:    phone,
+      phone,
+      variation_code: planCode,           // pass as-is to VTPass
+    });
+    if (data?.code === "000") return "vtpass";
+    throw new Error(data?.response_description || "Data transaction declined");
+  }
+
+  return "simulated";
+}
+
+// ─── Global state helper ──────────────────────────────────────────────────────
 async function getGlobalState() {
   const states = await db.select().from(globalShareStateTable).limit(1);
   if (states.length > 0) return states[0];
@@ -126,88 +305,65 @@ async function processVtuPurchase(
   type: string,
   description: string,
   payWithShares: boolean,
-  vtpassPayload: { serviceID: string; billersCode: string; variation_code?: string } | null
+  externalCall: (() => Promise<string>) | null,
 ) {
   const wallets = await db.select().from(walletsTable).where(eq(walletsTable.userId, userId)).limit(1);
   if (wallets.length === 0) throw new Error("Wallet not found");
-  const wallet = wallets[0];
-  const balance = parseFloat(wallet.balance as string);
-  const dailySpent = parseFloat(wallet.dailySpent as string);
+  const wallet      = wallets[0];
+  const balance     = parseFloat(wallet.balance as string);
+  const dailySpent  = parseFloat(wallet.dailySpent as string);
   const globalState = await getGlobalState();
-  const totalSold = parseFloat(globalState.totalSold as string);
-  const sharePrice = getSharePrice(totalSold);
+  const totalSold   = parseFloat(globalState.totalSold as string);
+  const sharePrice  = getSharePrice(totalSold);
   const discountRate = getVtuDiscount(amount);
-  const discount = amount * discountRate;
-  const cashback = amount * CASHBACK_RATE;
+  const discount    = amount * discountRate;
+  const cashback    = amount * CASHBACK_RATE;
   const sharesEarned = discount / sharePrice;
-  let newBalance = balance;
+  let newBalance    = balance;
 
-  // ── 1. Debit wallet ──────────────────────────────────────────────────────
+  // ── 1. Debit ──────────────────────────────────────────────────────────────
   if (payWithShares) {
     const shareBalances = await db.select().from(shareBalancesTable).where(eq(shareBalancesTable.userId, userId)).limit(1);
     if (shareBalances.length === 0) throw new Error("Share balance not found");
     const shares = parseFloat(shareBalances[0].shares as string);
     const sharesNeeded = amount / sharePrice;
     if (shares < sharesNeeded) throw new Error("Insufficient AG Shares");
-    await db.update(shareBalancesTable).set({ shares: String(shares - sharesNeeded) }).where(eq(shareBalancesTable.userId, userId));
+    await db.update(shareBalancesTable)
+      .set({ shares: String(shares - sharesNeeded) })
+      .where(eq(shareBalancesTable.userId, userId));
   } else {
     if (balance < amount) throw new Error("Insufficient wallet balance");
     if (dailySpent + amount > DAILY_LIMIT) throw new Error(`Daily limit of ₦${DAILY_LIMIT.toLocaleString()} exceeded`);
     newBalance = balance - amount;
     await db.update(walletsTable).set({
-      balance: String(newBalance),
-      cashback: String(parseFloat(wallet.cashback as string) + cashback),
+      balance:    String(newBalance),
+      cashback:   String(parseFloat(wallet.cashback as string) + cashback),
       dailySpent: String(dailySpent + amount),
     }).where(eq(walletsTable.userId, userId));
   }
 
-  // ── 2. Call VTpass (if configured and payload provided) ──────────────────
-  if (VTPASS_ENABLED && vtpassPayload) {
-    const requestId = generateRequestId();
-    const payload: Record<string, any> = {
-      request_id: requestId,
-      serviceID: vtpassPayload.serviceID,
-      billersCode: vtpassPayload.billersCode,
-      phone: vtpassPayload.billersCode,
-    };
-    if (vtpassPayload.variation_code) {
-      payload.variation_code = vtpassPayload.variation_code;
-    } else {
-      payload.amount = amount;
-    }
-
-    let vtpassResult: any;
+  // ── 2. Call external API (VTU.ng primary → VTPass fallback) ──────────────
+  let provider = "simulated";
+  if (externalCall) {
     try {
-      vtpassResult = await vtpassPost(payload);
-    } catch (err) {
-      // Network error — refund wallet
+      provider = await externalCall();
+    } catch (apiErr: any) {
+      // Refund wallet on failure
       if (!payWithShares) {
         await db.update(walletsTable).set({
-          balance: String(balance),
+          balance:    String(balance),
           dailySpent: String(dailySpent),
         }).where(eq(walletsTable.userId, userId));
       }
-      throw new Error("VTpass service unavailable. Your wallet has been refunded.");
-    }
-
-    if (vtpassResult?.code !== "000") {
-      // VTpass rejected — refund wallet
-      if (!payWithShares) {
-        await db.update(walletsTable).set({
-          balance: String(balance),
-          dailySpent: String(dailySpent),
-        }).where(eq(walletsTable.userId, userId));
-      }
-      const errMsg = vtpassResult?.response_description || "Transaction declined by network";
-      throw new Error(`${errMsg}. Your wallet has been refunded.`);
+      throw new Error(apiErr.message || "Service unavailable. Your wallet has been refunded.");
     }
   }
 
-  // ── 3. Credit discount shares ────────────────────────────────────────────
+  // ── 3. Credit discount as AG Shares ───────────────────────────────────────
   const shareBalances = await db.select().from(shareBalancesTable).where(eq(shareBalancesTable.userId, userId)).limit(1);
   if (shareBalances.length > 0) {
     await db.update(shareBalancesTable).set({
-      shares: String(parseFloat(shareBalances[0].shares as string) + sharesEarned),
+      shares:      String(parseFloat(shareBalances[0].shares as string) + sharesEarned),
       totalEarned: String(parseFloat(shareBalances[0].totalEarned as string) + sharesEarned),
     }).where(eq(shareBalancesTable.userId, userId));
     await db.insert(shareTransactionsTable).values({
@@ -218,7 +374,7 @@ async function processVtuPurchase(
 
   const newTotalSold = totalSold + sharesEarned;
   await db.update(globalShareStateTable).set({
-    totalSold: String(newTotalSold),
+    totalSold:   String(newTotalSold),
     shareDemand: String(parseFloat(globalState.shareDemand as string) + amount),
   }).where(eq(globalShareStateTable.id, globalState.id));
 
@@ -226,18 +382,19 @@ async function processVtuPurchase(
     userId, type, amount: String(amount), description, status: "success",
   });
 
-  // ── 4. Credit transaction bonus ──────────────────────────────────────────
-  const bonusRate = getTransactionBonusRate(newTotalSold);
-  const bonusNaira = amount * bonusRate;
+  // ── 4. Transaction bonus ──────────────────────────────────────────────────
+  const bonusRate   = getTransactionBonusRate(newTotalSold);
+  const bonusNaira  = amount * bonusRate;
   const bonusShares = bonusRate > 0 ? bonusNaira / sharePrice : 0;
   if (bonusShares > 0) {
-    const latestBalance = await db.select().from(shareBalancesTable).where(eq(shareBalancesTable.userId, userId)).limit(1);
-    if (latestBalance.length > 0) {
+    const latest = await db.select().from(shareBalancesTable).where(eq(shareBalancesTable.userId, userId)).limit(1);
+    if (latest.length > 0) {
       await db.update(shareBalancesTable).set({
-        shares: String(parseFloat(latestBalance[0].shares as string) + bonusShares),
-        totalEarned: String(parseFloat(latestBalance[0].totalEarned as string) + bonusShares),
+        shares:      String(parseFloat(latest[0].shares as string) + bonusShares),
+        totalEarned: String(parseFloat(latest[0].totalEarned as string) + bonusShares),
       }).where(eq(shareBalancesTable.userId, userId));
-      await db.update(globalShareStateTable).set({ totalSold: String(newTotalSold + bonusShares) })
+      await db.update(globalShareStateTable)
+        .set({ totalSold: String(newTotalSold + bonusShares) })
         .where(eq(globalShareStateTable.id, globalState.id));
       await db.insert(shareTransactionsTable).values({
         userId, type: "earn", shares: String(bonusShares),
@@ -249,7 +406,8 @@ async function processVtuPurchase(
   const updatedBalance = await db.select().from(shareBalancesTable).where(eq(shareBalancesTable.userId, userId)).limit(1);
   return {
     success: true,
-    message: `${description} successful!`,
+    provider,
+    message:         `${description} successful!`,
     discount,
     discountRate,
     discountPercent: Math.round(discountRate * 100),
@@ -258,19 +416,27 @@ async function processVtuPurchase(
     bonusShares,
     bonusRate,
     newWalletBalance: newBalance,
-    newShareBalance: updatedBalance.length > 0 ? parseFloat(updatedBalance[0].shares as string) : 0,
+    newShareBalance:  updatedBalance.length > 0 ? parseFloat(updatedBalance[0].shares as string) : 0,
   };
 }
 
 // ─── Routes ───────────────────────────────────────────────────────────────────
 
-// GET /vtu/data-plans?network=mtn  (keeps backward compatibility)
+// GET /vtu/data-plans?network=mtn
+// Priority: VTU.ng → VTPass → local fallback
 router.get("/data-plans", async (req, res) => {
-  const network = (req.query.network as string) || "mtn";
+  const network   = (req.query.network as string) || "mtn";
   const serviceID = DATA_SERVICE[network] || "mtn-data";
 
+  if (VTU_ENABLED) {
+    const plans = await fetchVtuDataPlans(network);
+    if (plans && plans.length > 0) {
+      res.json({ plans, source: "vtu" });
+      return;
+    }
+  }
   if (VTPASS_ENABLED) {
-    const plans = await fetchVtpassPlans(serviceID);
+    const plans = await fetchVtpassDataPlans(serviceID);
     if (plans && plans.length > 0) {
       res.json({ plans, source: "vtpass" });
       return;
@@ -279,18 +445,25 @@ router.get("/data-plans", async (req, res) => {
   res.json({ plans: FALLBACK_PLANS[network] || [], source: "local" });
 });
 
-// GET /vtu/plans/:serviceID  (direct VTpass serviceID lookup)
+// GET /vtu/plans/:serviceID  (direct lookup by VTPass serviceID for backward compat)
 router.get("/plans/:serviceID", async (req, res) => {
   const { serviceID } = req.params;
+  const networkKey    = Object.entries(DATA_SERVICE).find(([, v]) => v === serviceID)?.[0] || "";
+
+  if (VTU_ENABLED && networkKey) {
+    const plans = await fetchVtuDataPlans(networkKey);
+    if (plans && plans.length > 0) {
+      res.json({ plans, source: "vtu" });
+      return;
+    }
+  }
   if (VTPASS_ENABLED) {
-    const plans = await fetchVtpassPlans(serviceID);
+    const plans = await fetchVtpassDataPlans(serviceID);
     if (plans && plans.length > 0) {
       res.json({ plans, source: "vtpass" });
       return;
     }
   }
-  // Reverse-look up local plans by serviceID
-  const networkKey = Object.entries(DATA_SERVICE).find(([, v]) => v === serviceID)?.[0] || "";
   res.json({ plans: FALLBACK_PLANS[networkKey] || [], source: "local" });
 });
 
@@ -306,14 +479,13 @@ router.post("/airtime", requireAuth, async (req: AuthRequest, res) => {
       res.status(400).json({ error: "Amount must be between ₦50 and ₦50,000" });
       return;
     }
-    const serviceID = AIRTIME_SERVICE[network] || network;
     const result = await processVtuPurchase(
       req.userId!,
       amount,
       "airtime",
       `${network.toUpperCase()} airtime of ₦${Number(amount).toLocaleString()} to ${phone}`,
       payWithShares || false,
-      { serviceID, billersCode: phone }
+      () => callExternalAirtime(network, phone, amount),
     );
     res.json(result);
   } catch (err: any) {
@@ -330,14 +502,13 @@ router.post("/data", requireAuth, async (req: AuthRequest, res) => {
       res.status(400).json({ error: "network, phone, planCode, and amount are required" });
       return;
     }
-    const serviceID = DATA_SERVICE[network] || `${network}-data`;
     const result = await processVtuPurchase(
       req.userId!,
       amount,
       "data",
-      `${network.toUpperCase()} ${amount >= 1000 ? (amount / 1000).toFixed(0) + "GB" : amount + "MB"} data bundle to ${phone}`,
+      `${network.toUpperCase()} data bundle to ${phone}`,
       payWithShares || false,
-      { serviceID, billersCode: phone, variation_code: planCode }
+      () => callExternalData(network, phone, planCode, amount),
     );
     res.json(result);
   } catch (err: any) {
@@ -346,7 +517,7 @@ router.post("/data", requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
-// POST /vtu/purchase  (universal endpoint)
+// POST /vtu/purchase  (universal endpoint — backward-compatible)
 router.post("/purchase", requireAuth, async (req: AuthRequest, res) => {
   try {
     const { network, phone, serviceID: rawServiceID, variation_code, amount, payWithShares } = req.body;
@@ -354,20 +525,24 @@ router.post("/purchase", requireAuth, async (req: AuthRequest, res) => {
       res.status(400).json({ error: "phone and amount are required" });
       return;
     }
-    const isData = Boolean(variation_code);
-    const serviceID = rawServiceID || (isData ? DATA_SERVICE[network] : AIRTIME_SERVICE[network]) || network;
-    const net = network || Object.entries({ ...DATA_SERVICE, ...AIRTIME_SERVICE }).find(([, v]) => v === serviceID)?.[0] || serviceID;
-    const type = isData ? "data" : "airtime";
-    const desc = isData
-      ? `${net.toUpperCase()} data bundle to ${phone}`
-      : `${net.toUpperCase()} airtime of ₦${Number(amount).toLocaleString()} to ${phone}`;
+    const isData  = Boolean(variation_code);
+    const net     = network || Object.entries({ ...DATA_SERVICE, ...AIRTIME_SERVICE }).find(([, v]) => v === rawServiceID)?.[0] || rawServiceID;
+    const type    = isData ? "data" : "airtime";
+    const desc    = isData
+      ? `${net?.toUpperCase()} data bundle to ${phone}`
+      : `${net?.toUpperCase()} airtime of ₦${Number(amount).toLocaleString()} to ${phone}`;
+
+    const externalCall = isData
+      ? () => callExternalData(net, phone, variation_code, amount)
+      : () => callExternalAirtime(net, phone, amount);
+
     const result = await processVtuPurchase(
       req.userId!,
       amount,
       type,
       desc,
       payWithShares || false,
-      { serviceID, billersCode: phone, ...(isData ? { variation_code } : {}) }
+      externalCall,
     );
     res.json(result);
   } catch (err: any) {

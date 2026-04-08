@@ -50,10 +50,20 @@ artifacts-monorepo/
 - Recalculated on every price request
 - Endpoint: `GET /api/shares/demand`
 
-### VTU (Airtime & Data)
+### VTU (Airtime & Data) — Provider Hierarchy
+- **Primary**: VTU.ng (`VTU_API_KEY` + `VTU_SECRET_KEY`) — tried first for every request
+- **Backup**: VTPass (`VTPASS_API_KEY` + `VTPASS_SECRET_KEY`) — auto-fallback if VTU.ng fails or keys not set
+- **Simulated**: if neither provider is configured (dev/demo mode)
+- Plan codes carry provider prefix: `vtu:{id}` (VTU.ng) or `vtp:{variation_code}` (VTPass)
 - 3-10% discount converted to AG Shares automatically
 - Amount-based discount tiers: <₦500=3%, ₦500=5%, ₦1k=6%, ₦2k=8%, ₦5k+=10%
 - Daily limit: ₦1,000,000 per user
+
+### Bills (Electricity & TV) — Provider Hierarchy
+- Same primary/backup pattern: VTU.ng → VTPass → simulated
+- Electricity: VTU.ng uses DISCO short names ("IKEDC Prepaid"); VTPass uses serviceIDs ("ikeja-electric")
+- TV: VTU.ng and VTPass both use "dstv"/"gotv"/"startimes"
+- 5% discount rate → AG Shares; 1% cashback on wallet
 
 ### Share Features
 - Buy/Sell AG Shares from wallet (5% platform fee)
