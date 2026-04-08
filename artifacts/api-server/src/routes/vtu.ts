@@ -9,13 +9,27 @@ import { getVtuToken, isVtuEnabled } from "../lib/vtu-token.js";
 const router = Router();
 
 // ─── VTU.ng — PRIMARY provider ────────────────────────────────────────────────
-const VTU_BASE_URL = "https://api.vtu.ng";
-// Token is managed by vtu-token.ts (auto-refreshed every 7 days)
-// VTU_ENABLED is dynamic — checked at request time via isVtuEnabled()
+// VTU.ng is WordPress-based; REST API at vtu.ng/wp-json/vtu-api/v1/
+// JWT Bearer token managed by vtu-token.ts (auto-refreshed every 7 days)
+const VTU_BASE_URL = "https://vtu.ng";
+const VTU_API_BASE = `${VTU_BASE_URL}/wp-json/vtu-api/v1`;
 
-// VTU.ng network IDs
+// Standard request headers for all VTU.ng calls
+const vtuHeaders = () => ({
+  "Content-Type": "application/json",
+  "Authorization": `Bearer ${getVtuToken()}`,
+  "User-Agent": "AG-SmartShares/1.0",
+  "Accept": "application/json",
+});
+
+// Network IDs used by VTU.ng
 const VTU_NETWORK_ID: Record<string, number> = {
   mtn: 1, glo: 2, airtel: 3, "9mobile": 4,
+};
+
+// Network slugs used by VTU.ng REST API
+const VTU_NETWORK_SLUG: Record<string, string> = {
+  mtn: "mtn", glo: "glo", airtel: "airtel", "9mobile": "9mobile",
 };
 
 // ─── VTPass — BACKUP provider ─────────────────────────────────────────────────
@@ -89,42 +103,55 @@ function isVtuSuccess(data: any): boolean {
   );
 }
 
-// ─── VTU.ng API calls ─────────────────────────────────────────────────────────
+// ─── VTU.ng API calls (WordPress REST API) ────────────────────────────────────
 async function vtuGet(path: string) {
-  const res = await fetch(`${VTU_BASE_URL}${path}`, {
-    headers: { Authorization: `Bearer ${getVtuToken()}` },
-    signal: AbortSignal.timeout(15000),
+  const url = path.startsWith("http") ? path : `${VTU_API_BASE}${path}`;
+  const res = await fetch(url, {
+    headers: vtuHeaders(),
+    signal: AbortSignal.timeout(20000),
   });
-  return res.json() as Promise<any>;
+  const text = await res.text();
+  // Cloudflare challenge pages come back as HTML — treat as failure
+  if (text.trim().startsWith("<!")) {
+    throw new Error(`VTU.ng returned HTML (Cloudflare block) for GET ${path}`);
+  }
+  return JSON.parse(text);
 }
 
 async function vtuPost(path: string, body: Record<string, any>) {
-  const res = await fetch(`${VTU_BASE_URL}${path}`, {
+  const url = path.startsWith("http") ? path : `${VTU_API_BASE}${path}`;
+  const res = await fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${getVtuToken()}`,
-    },
+    headers: vtuHeaders(),
     body: JSON.stringify(body),
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(35000),
   });
-  return res.json() as Promise<any>;
+  const text = await res.text();
+  if (text.trim().startsWith("<!")) {
+    throw new Error(`VTU.ng returned HTML (Cloudflare block) for POST ${path}`);
+  }
+  return JSON.parse(text);
 }
 
 /** Fetch data plans from VTU.ng — returns normalised plan array */
 async function fetchVtuDataPlans(network: string) {
   try {
-    const networkId = VTU_NETWORK_ID[network] || 1;
-    const data = await vtuGet(`/api/data?network_id=${networkId}`);
-    const items: any[] = data?.data || data?.plans || [];
+    const networkSlug = VTU_NETWORK_SLUG[network] || network;
+    // WP REST endpoint: GET /wp-json/vtu-api/v1/data-plans?network=mtn
+    const data = await vtuGet(`/data-plans?network=${networkSlug}`);
+    // Response may be array directly or wrapped in data/plans key
+    const items: any[] = Array.isArray(data)
+      ? data
+      : (data?.data || data?.plans || data?.result || []);
     if (!Array.isArray(items) || items.length === 0) return null;
     return items.map((p: any) => ({
-      code:     `vtu:${p.id}`,                          // provider prefix for routing
-      name:     p.size || p.allowance || p.name || "Bundle",
-      amount:   parseFloat(p.price || p.amount || 0),
-      validity: p.validity || "30 days",
+      code:     `vtu:${p.id || p.plan_id || p.code}`,
+      name:     p.name || p.plan_name || p.size || p.allowance || "Bundle",
+      amount:   parseFloat(p.price || p.amount || p.plan_amount || 0),
+      validity: p.validity || p.plan_validity || "30 days",
     }));
-  } catch {
+  } catch (err: any) {
+    console.warn("[VTU] fetchVtuDataPlans failed:", err.message);
     return null;
   }
 }
@@ -180,22 +207,20 @@ async function callExternalAirtime(
   phone: string,
   amount: number,
 ): Promise<string> {
-  // 1 — VTU.ng (primary)
+  // 1 — VTU.ng (primary) — WP REST endpoint: POST /wp-json/vtu-api/v1/airtime
   if (isVtuEnabled()) {
     try {
-      const data = await vtuPost("/api/pay", {
-        mobile_number: phone,
-        network_id:    VTU_NETWORK_ID[network] || 1,
-        Ported_number: true,
-        mtype:         "VTU",
-        airtimeType:   "VTU",
+      const data = await vtuPost("/airtime", {
+        network:    VTU_NETWORK_SLUG[network] || network,
+        network_id: VTU_NETWORK_ID[network] || 1,
+        phone,
         amount,
+        ported:     true,
       });
       if (isVtuSuccess(data)) return "vtu";
-      // VTU.ng replied but with a failure — log and fall through
-      console.warn("[VTU] Airtime failed:", data?.description || data?.message || data);
-    } catch (err) {
-      console.warn("[VTU] Airtime network error, falling back to VTPass:", err);
+      console.warn("[VTU] Airtime failed:", data?.message || data?.error || JSON.stringify(data));
+    } catch (err: any) {
+      console.warn("[VTU] Airtime error, falling back to VTPass:", err.message);
     }
   }
 
@@ -231,16 +256,18 @@ async function callExternalData(
   amount: number,
 ): Promise<string> {
   // ── Route by plan-code prefix ──────────────────────────────────────────────
+  // ── VTU.ng data: POST /wp-json/vtu-api/v1/data ────────────────────────────
   if (planCode.startsWith("vtu:") && isVtuEnabled()) {
     const planId = planCode.slice(4);
-    const data = await vtuPost("/api/data", {
-      mobile_number: phone,
-      network_id:    VTU_NETWORK_ID[network] || 1,
-      Ported_number: true,
-      plan:          parseInt(planId, 10),
+    const data = await vtuPost("/data", {
+      network:    VTU_NETWORK_SLUG[network] || network,
+      network_id: VTU_NETWORK_ID[network] || 1,
+      phone,
+      plan_id:    parseInt(planId, 10) || planId,
+      ported:     true,
     });
     if (isVtuSuccess(data)) return "vtu";
-    throw new Error(data?.description || data?.message || "Data purchase declined by VTU");
+    throw new Error(data?.message || data?.error || "Data purchase declined by VTU");
   }
 
   if (planCode.startsWith("vtp:") && VTPASS_ENABLED) {
@@ -257,20 +284,20 @@ async function callExternalData(
   }
 
   // ── No prefix (local fallback plans or unknown) — try providers in order ──
-  // 1 — VTU.ng
+  // 1 — VTU.ng — POST /wp-json/vtu-api/v1/data
   if (isVtuEnabled()) {
     try {
-      // Without a specific plan ID we use amount-based purchase
-      const data = await vtuPost("/api/data", {
-        mobile_number: phone,
-        network_id:    VTU_NETWORK_ID[network] || 1,
-        Ported_number: true,
+      const data = await vtuPost("/data", {
+        network:    VTU_NETWORK_SLUG[network] || network,
+        network_id: VTU_NETWORK_ID[network] || 1,
+        phone,
         amount,
+        ported:     true,
       });
       if (isVtuSuccess(data)) return "vtu";
-      console.warn("[VTU] Data failed:", data?.description || data);
-    } catch (err) {
-      console.warn("[VTU] Data network error, falling back to VTPass:", err);
+      console.warn("[VTU] Data failed:", data?.message || data?.error || JSON.stringify(data));
+    } catch (err: any) {
+      console.warn("[VTU] Data error, falling back to VTPass:", err.message);
     }
   }
 

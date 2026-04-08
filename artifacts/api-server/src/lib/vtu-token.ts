@@ -13,7 +13,10 @@ import { kvStoreTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger.js";
 
-const VTU_BASE_URL     = "https://api.vtu.ng";
+// VTU.ng is a WordPress site — the REST API lives at /wp-json/
+// JWT auth:   POST https://vtu.ng/wp-json/jwt-auth/v1/token   { username, password }
+// VTU API:    https://vtu.ng/wp-json/vtu-api/v1/<endpoint>
+const VTU_BASE_URL = "https://vtu.ng";
 const VTU_EMAIL    = process.env.VTU_NG_EMAIL || "agrilliongloballlc@gmail.com";
 const VTU_PASSWORD = process.env.VTU_NG_PASSWORD || "";
 
@@ -119,17 +122,22 @@ async function refreshToken(): Promise<void> {
   }
 
   try {
-    logger.info("VTU.ng: attempting token refresh via login…");
-    const res = await fetch(`${VTU_BASE_URL}/api/login`, {
+    logger.info("VTU.ng: attempting token refresh via WP JWT login…");
+    // VTU.ng uses WordPress JWT Authentication plugin
+    // POST /wp-json/jwt-auth/v1/token  with { username, password }
+    const res = await fetch(`${VTU_BASE_URL}/wp-json/jwt-auth/v1/token`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: VTU_EMAIL, password: VTU_PASSWORD }),
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": "AG-SmartShares/1.0",
+      },
+      body: JSON.stringify({ username: VTU_EMAIL, password: VTU_PASSWORD }),
       signal: AbortSignal.timeout(30_000),
     });
 
     const data: any = await res.json();
 
-    // VTU.ng login response: { token, user_email, ... }
+    // WP JWT response: { token, user_email, user_display_name, ... }
     const newToken: string | undefined =
       data?.token ?? data?.data?.token ?? data?.access_token;
 
