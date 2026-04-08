@@ -8,9 +8,11 @@
 
 export interface AdminUser {
   id: number;
+  agId: string;
   name: string;
   email?: string;
   phone?: string;
+  referralCode?: string;
   walletBalance: number;
   shareBalance: number;
   totalTransactions: number;

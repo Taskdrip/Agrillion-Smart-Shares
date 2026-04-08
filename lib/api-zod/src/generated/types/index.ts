@@ -6,7 +6,18 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./adminFundRequest";
+export * from "./adminFundResult";
+export * from "./adminGetShareTransactionsParams";
+export * from "./adminGetTransactionsParams";
+export * from "./adminGetUsersParams";
+export * from "./adminShareState";
+export * from "./adminShareTransaction";
+export * from "./adminShareTransactionList";
 export * from "./adminStats";
+export * from "./adminTransaction";
+export * from "./adminTransactionList";
+export * from "./adminUpdateUserRequest";
 export * from "./adminUser";
 export * from "./adminUserList";
 export * from "./airtimeRequest";

@@ -8,12 +8,18 @@
 
 export interface AdminStats {
   totalUsers: number;
+  recentNewUsers: number;
   totalRevenue: number;
   totalTransactions: number;
+  recentTransactions: number;
   totalSharesSold: number;
   currentSharePrice: number;
+  currentPhase: number;
+  phaseProgress: number;
   liquidityPool: number;
+  totalWalletBalance: number;
   totalAirtimeSold: number;
   totalDataSold: number;
   totalBillsPaid: number;
+  adminCount: number;
 }

@@ -86,8 +86,30 @@ artifacts-monorepo/
 - Agriculture investments (6 Agrillion farms across Nigeria)
 - Leaderboard
 - Liquidity pool
-- Admin panel
-- Flutterwave payments (mocked when keys absent)
+
+## Admin Panel — Separate App (`artifacts/admin`)
+
+Standalone React + Vite admin application at `/admin/`. Completely separate from the user app.
+
+**Login:** Admin-only login (checks `isAdmin` flag); redirects non-admins immediately. Stores token in `localStorage`, injects via `setAuthTokenGetter`.
+
+**Pages:**
+- **Dashboard** (`/`): Live platform stats — total users, revenue, transactions, wallet pool, share market state (price, phase progress chart), VTU/Bills totals
+- **Users** (`/users`): Full user list with search, pagination, wallet balances, share balances; actions: fund wallet, toggle admin, delete user
+- **Transactions** (`/transactions`): All platform transactions filterable by type (deposit, withdraw, airtime, data, bill, share, mining, spin, referral) with pagination
+- **Share Market** (`/shares`): Global share state (price, phase, liquidity pool), price-across-phases chart, all share buy/sell history
+
+**Admin API endpoints (all require `isAdmin`):**
+- `GET /api/admin/stats` — enriched platform stats
+- `GET /api/admin/users` — paginated + searchable user list
+- `PUT /api/admin/users/:id` — update name/email/phone/isAdmin
+- `POST /api/admin/users/:id/fund` — credit a user's wallet
+- `DELETE /api/admin/users/:id` — permanently delete user + all data
+- `GET /api/admin/transactions` — all transactions (filterable by type/userId)
+- `GET /api/admin/share-transactions` — all share buy/sell transactions
+- `GET /api/admin/share-state` — global share state with phase info
+
+**Default admin credentials:** `admin@agsmartshares.com` / `Admin@2025`
 
 ## API Routes
 

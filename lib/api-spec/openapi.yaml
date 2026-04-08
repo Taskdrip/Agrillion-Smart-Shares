@@ -611,6 +611,21 @@ paths:
       summary: Get all users (admin)
       security:
         - bearerAuth: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
       responses:
         "200":
           description: User list
@@ -618,6 +633,79 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminUserList"
+
+  /admin/users/{id}:
+    put:
+      operationId: adminUpdateUser
+      tags: [admin]
+      summary: Update user (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminUpdateUserRequest"
+      responses:
+        "200":
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+    delete:
+      operationId: adminDeleteUser
+      tags: [admin]
+      summary: Delete user (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /admin/users/{id}/fund:
+    post:
+      operationId: adminFundUser
+      tags: [admin]
+      summary: Fund user wallet (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminFundRequest"
+      responses:
+        "200":
+          description: Wallet funded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminFundResult"
 
   /admin/stats:
     get:
@@ -633,6 +721,81 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/AdminStats"
+
+  /admin/transactions:
+    get:
+      operationId: adminGetTransactions
+      tags: [admin]
+      summary: Get all transactions (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+        - name: userId
+          in: query
+          schema:
+            type: integer
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Transaction list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTransactionList"
+
+  /admin/share-transactions:
+    get:
+      operationId: adminGetShareTransactions
+      tags: [admin]
+      summary: Get all share transactions (admin)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 1
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: Share transaction list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminShareTransactionList"
+
+  /admin/share-state:
+    get:
+      operationId: adminGetShareState
+      tags: [admin]
+      summary: Get global share state (admin)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Global share state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminShareState"
 
   /shares/phases:
     get:
@@ -1490,11 +1653,15 @@ components:
       properties:
         id:
           type: integer
+        agId:
+          type: string
         name:
           type: string
         email:
           type: string
         phone:
+          type: string
+        referralCode:
           type: string
         walletBalance:
           type: number
@@ -1509,6 +1676,7 @@ components:
           format: date-time
       required:
         - id
+        - agId
         - name
         - walletBalance
         - shareBalance
@@ -1516,20 +1684,202 @@ components:
         - isAdmin
         - createdAt
 
+    AdminUpdateUserRequest:
+      type: object
+      properties:
+        isAdmin:
+          type: boolean
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+
+    AdminFundRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          minimum: 1
+        note:
+          type: string
+      required:
+        - amount
+
+    AdminFundResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+        newBalance:
+          type: number
+      required:
+        - success
+        - newBalance
+
+    AdminTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        agId:
+          type: string
+        userName:
+          type: string
+        type:
+          type: string
+        amount:
+          type: number
+        description:
+          type: string
+        status:
+          type: string
+        reference:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - agId
+        - userName
+        - type
+        - amount
+        - description
+        - status
+        - createdAt
+
+    AdminTransactionList:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminTransaction"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - transactions
+        - total
+        - page
+        - limit
+
+    AdminShareTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        agId:
+          type: string
+        userName:
+          type: string
+        type:
+          type: string
+        shares:
+          type: number
+        nairaAmount:
+          type: number
+        sharePrice:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - userId
+        - agId
+        - userName
+        - type
+        - shares
+        - nairaAmount
+        - sharePrice
+        - createdAt
+
+    AdminShareTransactionList:
+      type: object
+      properties:
+        transactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminShareTransaction"
+        total:
+          type: integer
+        page:
+          type: integer
+        limit:
+          type: integer
+      required:
+        - transactions
+        - total
+        - page
+        - limit
+
+    AdminShareState:
+      type: object
+      properties:
+        totalSold:
+          type: number
+        liquidityPool:
+          type: number
+        shareDemand:
+          type: number
+        currentPrice:
+          type: number
+        currentPhase:
+          type: integer
+        phaseProgress:
+          type: integer
+        sharesInPhase:
+          type: number
+        sharesRemainingInPhase:
+          type: number
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - totalSold
+        - liquidityPool
+        - shareDemand
+        - currentPrice
+        - currentPhase
+        - phaseProgress
+        - sharesInPhase
+        - sharesRemainingInPhase
+
     AdminStats:
       type: object
       properties:
         totalUsers:
           type: integer
+        recentNewUsers:
+          type: integer
         totalRevenue:
           type: number
         totalTransactions:
+          type: integer
+        recentTransactions:
           type: integer
         totalSharesSold:
           type: number
         currentSharePrice:
           type: number
+        currentPhase:
+          type: integer
+        phaseProgress:
+          type: integer
         liquidityPool:
+          type: number
+        totalWalletBalance:
           type: number
         totalAirtimeSold:
           type: number
@@ -1537,16 +1887,24 @@ components:
           type: number
         totalBillsPaid:
           type: number
+        adminCount:
+          type: integer
       required:
         - totalUsers
+        - recentNewUsers
         - totalRevenue
         - totalTransactions
+        - recentTransactions
         - totalSharesSold
         - currentSharePrice
+        - currentPhase
+        - phaseProgress
         - liquidityPool
+        - totalWalletBalance
         - totalAirtimeSold
         - totalDataSold
         - totalBillsPaid
+        - adminCount
 
     PhasePriceList:
       type: object

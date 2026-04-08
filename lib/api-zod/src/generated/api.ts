@@ -522,13 +522,24 @@ export const ClaimMiningRewardResponse = zod.object({
 /**
  * @summary Get all users (admin)
  */
+export const adminGetUsersQueryPageDefault = 1;
+export const adminGetUsersQueryLimitDefault = 50;
+
+export const AdminGetUsersQueryParams = zod.object({
+  search: zod.coerce.string().optional(),
+  page: zod.coerce.number().default(adminGetUsersQueryPageDefault),
+  limit: zod.coerce.number().default(adminGetUsersQueryLimitDefault),
+});
+
 export const AdminGetUsersResponse = zod.object({
   users: zod.array(
     zod.object({
       id: zod.number(),
+      agId: zod.string(),
       name: zod.string(),
       email: zod.string().optional(),
       phone: zod.string().optional(),
+      referralCode: zod.string().optional(),
       walletBalance: zod.number(),
       shareBalance: zod.number(),
       totalTransactions: zod.number(),
@@ -540,18 +551,152 @@ export const AdminGetUsersResponse = zod.object({
 });
 
 /**
+ * @summary Update user (admin)
+ */
+export const AdminUpdateUserParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AdminUpdateUserBody = zod.object({
+  isAdmin: zod.boolean().optional(),
+  name: zod.string().optional(),
+  email: zod.string().optional(),
+  phone: zod.string().optional(),
+});
+
+export const AdminUpdateUserResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string().optional(),
+});
+
+/**
+ * @summary Delete user (admin)
+ */
+export const AdminDeleteUserParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AdminDeleteUserResponse = zod.object({
+  success: zod.boolean(),
+  message: zod.string().optional(),
+});
+
+/**
+ * @summary Fund user wallet (admin)
+ */
+export const AdminFundUserParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const AdminFundUserBody = zod.object({
+  amount: zod.number().min(1),
+  note: zod.string().optional(),
+});
+
+export const AdminFundUserResponse = zod.object({
+  success: zod.boolean(),
+  newBalance: zod.number(),
+});
+
+/**
  * @summary Get platform stats (admin)
  */
 export const AdminGetStatsResponse = zod.object({
   totalUsers: zod.number(),
+  recentNewUsers: zod.number(),
   totalRevenue: zod.number(),
   totalTransactions: zod.number(),
+  recentTransactions: zod.number(),
   totalSharesSold: zod.number(),
   currentSharePrice: zod.number(),
+  currentPhase: zod.number(),
+  phaseProgress: zod.number(),
   liquidityPool: zod.number(),
+  totalWalletBalance: zod.number(),
   totalAirtimeSold: zod.number(),
   totalDataSold: zod.number(),
   totalBillsPaid: zod.number(),
+  adminCount: zod.number(),
+});
+
+/**
+ * @summary Get all transactions (admin)
+ */
+export const adminGetTransactionsQueryPageDefault = 1;
+export const adminGetTransactionsQueryLimitDefault = 50;
+
+export const AdminGetTransactionsQueryParams = zod.object({
+  type: zod.coerce.string().optional(),
+  userId: zod.coerce.number().optional(),
+  page: zod.coerce.number().default(adminGetTransactionsQueryPageDefault),
+  limit: zod.coerce.number().default(adminGetTransactionsQueryLimitDefault),
+});
+
+export const AdminGetTransactionsResponse = zod.object({
+  transactions: zod.array(
+    zod.object({
+      id: zod.number(),
+      userId: zod.number(),
+      agId: zod.string(),
+      userName: zod.string(),
+      type: zod.string(),
+      amount: zod.number(),
+      description: zod.string(),
+      status: zod.string(),
+      reference: zod.string().optional(),
+      createdAt: zod.date(),
+    }),
+  ),
+  total: zod.number(),
+  page: zod.number(),
+  limit: zod.number(),
+});
+
+/**
+ * @summary Get all share transactions (admin)
+ */
+export const adminGetShareTransactionsQueryPageDefault = 1;
+export const adminGetShareTransactionsQueryLimitDefault = 50;
+
+export const AdminGetShareTransactionsQueryParams = zod.object({
+  page: zod.coerce.number().default(adminGetShareTransactionsQueryPageDefault),
+  limit: zod.coerce
+    .number()
+    .default(adminGetShareTransactionsQueryLimitDefault),
+});
+
+export const AdminGetShareTransactionsResponse = zod.object({
+  transactions: zod.array(
+    zod.object({
+      id: zod.number(),
+      userId: zod.number(),
+      agId: zod.string(),
+      userName: zod.string(),
+      type: zod.string(),
+      shares: zod.number(),
+      nairaAmount: zod.number(),
+      sharePrice: zod.number(),
+      createdAt: zod.date(),
+    }),
+  ),
+  total: zod.number(),
+  page: zod.number(),
+  limit: zod.number(),
+});
+
+/**
+ * @summary Get global share state (admin)
+ */
+export const AdminGetShareStateResponse = zod.object({
+  totalSold: zod.number(),
+  liquidityPool: zod.number(),
+  shareDemand: zod.number(),
+  currentPrice: zod.number(),
+  currentPhase: zod.number(),
+  phaseProgress: zod.number(),
+  sharesInPhase: zod.number(),
+  sharesRemainingInPhase: zod.number(),
+  updatedAt: zod.date().optional(),
 });
 
 /**

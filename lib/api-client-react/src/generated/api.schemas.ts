@@ -36,7 +36,6 @@ export interface LoginRequest {
 
 export interface UserProfile {
   id: number;
-  agId: string;
   name: string;
   email?: string;
   phone?: string;
@@ -434,9 +433,11 @@ export interface MiningClaimResult {
 
 export interface AdminUser {
   id: number;
+  agId: string;
   name: string;
   email?: string;
   phone?: string;
+  referralCode?: string;
   walletBalance: number;
   shareBalance: number;
   totalTransactions: number;
@@ -449,16 +450,91 @@ export interface AdminUserList {
   total: number;
 }
 
+export interface AdminUpdateUserRequest {
+  isAdmin?: boolean;
+  name?: string;
+  email?: string;
+  phone?: string;
+}
+
+export interface AdminFundRequest {
+  /** @minimum 1 */
+  amount: number;
+  note?: string;
+}
+
+export interface AdminFundResult {
+  success: boolean;
+  newBalance: number;
+}
+
+export interface AdminTransaction {
+  id: number;
+  userId: number;
+  agId: string;
+  userName: string;
+  type: string;
+  amount: number;
+  description: string;
+  status: string;
+  reference?: string;
+  createdAt: string;
+}
+
+export interface AdminTransactionList {
+  transactions: AdminTransaction[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface AdminShareTransaction {
+  id: number;
+  userId: number;
+  agId: string;
+  userName: string;
+  type: string;
+  shares: number;
+  nairaAmount: number;
+  sharePrice: number;
+  createdAt: string;
+}
+
+export interface AdminShareTransactionList {
+  transactions: AdminShareTransaction[];
+  total: number;
+  page: number;
+  limit: number;
+}
+
+export interface AdminShareState {
+  totalSold: number;
+  liquidityPool: number;
+  shareDemand: number;
+  currentPrice: number;
+  currentPhase: number;
+  phaseProgress: number;
+  sharesInPhase: number;
+  sharesRemainingInPhase: number;
+  updatedAt?: string;
+}
+
 export interface AdminStats {
   totalUsers: number;
+  recentNewUsers: number;
   totalRevenue: number;
   totalTransactions: number;
+  recentTransactions: number;
   totalSharesSold: number;
   currentSharePrice: number;
+  currentPhase: number;
+  phaseProgress: number;
   liquidityPool: number;
+  totalWalletBalance: number;
   totalAirtimeSold: number;
   totalDataSold: number;
   totalBillsPaid: number;
+  adminCount: number;
 }
 
 export type PhasePriceListPhasesItem = {
@@ -521,6 +597,24 @@ export const GetDataPlansNetwork = {
   glo: "glo",
   "9mobile": "9mobile",
 } as const;
+
+export type AdminGetUsersParams = {
+  search?: string;
+  page?: number;
+  limit?: number;
+};
+
+export type AdminGetTransactionsParams = {
+  type?: string;
+  userId?: number;
+  page?: number;
+  limit?: number;
+};
+
+export type AdminGetShareTransactionsParams = {
+  page?: number;
+  limit?: number;
+};
 
 export type GetSharePriceHistoryParams = {
   limit?: number;
