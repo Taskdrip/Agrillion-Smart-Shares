@@ -1,5 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
+import { initVtuToken } from "./lib/vtu-token.js";
 
 const rawPort = process.env["PORT"];
 
@@ -14,6 +15,11 @@ const port = Number(rawPort);
 if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
+
+// Initialise VTU.ng token manager before accepting requests
+initVtuToken().catch((err) =>
+  logger.error({ err }, "VTU.ng: token init error (non-fatal)")
+);
 
 app.listen(port, (err) => {
   if (err) {

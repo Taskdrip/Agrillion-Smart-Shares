@@ -4,14 +4,14 @@ import { walletsTable, transactionsTable, shareBalancesTable, globalShareStateTa
 import { eq } from "drizzle-orm";
 import { requireAuth, type AuthRequest } from "../lib/auth.js";
 import { getSharePrice, getTransactionBonusRate, getVtuDiscount, CASHBACK_RATE, DAILY_LIMIT } from "../lib/shares.js";
+import { getVtuToken, isVtuEnabled } from "../lib/vtu-token.js";
 
 const router = Router();
 
 // ─── VTU.ng — PRIMARY provider ────────────────────────────────────────────────
-const VTU_API_KEY    = process.env.VTU_API_KEY    || "";
-const VTU_SECRET_KEY = process.env.VTU_SECRET_KEY || "";
-const VTU_BASE_URL   = "https://api.vtu.ng";
-const VTU_ENABLED    = Boolean(VTU_API_KEY && VTU_SECRET_KEY);
+const VTU_BASE_URL = "https://api.vtu.ng";
+// Token is managed by vtu-token.ts (auto-refreshed every 7 days)
+// VTU_ENABLED is dynamic — checked at request time via isVtuEnabled()
 
 // VTU.ng network IDs
 const VTU_NETWORK_ID: Record<string, number> = {
@@ -92,7 +92,7 @@ function isVtuSuccess(data: any): boolean {
 // ─── VTU.ng API calls ─────────────────────────────────────────────────────────
 async function vtuGet(path: string) {
   const res = await fetch(`${VTU_BASE_URL}${path}`, {
-    headers: { Authorization: `Bearer ${VTU_SECRET_KEY}` },
+    headers: { Authorization: `Bearer ${getVtuToken()}` },
     signal: AbortSignal.timeout(15000),
   });
   return res.json() as Promise<any>;
@@ -103,9 +103,9 @@ async function vtuPost(path: string, body: Record<string, any>) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${VTU_SECRET_KEY}`,
+      Authorization: `Bearer ${getVtuToken()}`,
     },
-    body: JSON.stringify({ api_key: VTU_API_KEY, ...body }),
+    body: JSON.stringify(body),
     signal: AbortSignal.timeout(30000),
   });
   return res.json() as Promise<any>;
@@ -181,7 +181,7 @@ async function callExternalAirtime(
   amount: number,
 ): Promise<string> {
   // 1 — VTU.ng (primary)
-  if (VTU_ENABLED) {
+  if (isVtuEnabled()) {
     try {
       const data = await vtuPost("/api/pay", {
         mobile_number: phone,
@@ -231,7 +231,7 @@ async function callExternalData(
   amount: number,
 ): Promise<string> {
   // ── Route by plan-code prefix ──────────────────────────────────────────────
-  if (planCode.startsWith("vtu:") && VTU_ENABLED) {
+  if (planCode.startsWith("vtu:") && isVtuEnabled()) {
     const planId = planCode.slice(4);
     const data = await vtuPost("/api/data", {
       mobile_number: phone,
@@ -258,7 +258,7 @@ async function callExternalData(
 
   // ── No prefix (local fallback plans or unknown) — try providers in order ──
   // 1 — VTU.ng
-  if (VTU_ENABLED) {
+  if (isVtuEnabled()) {
     try {
       // Without a specific plan ID we use amount-based purchase
       const data = await vtuPost("/api/data", {
@@ -428,7 +428,7 @@ router.get("/data-plans", async (req, res) => {
   const network   = (req.query.network as string) || "mtn";
   const serviceID = DATA_SERVICE[network] || "mtn-data";
 
-  if (VTU_ENABLED) {
+  if (isVtuEnabled()) {
     const plans = await fetchVtuDataPlans(network);
     if (plans && plans.length > 0) {
       res.json({ plans, source: "vtu" });
@@ -450,7 +450,7 @@ router.get("/plans/:serviceID", async (req, res) => {
   const { serviceID } = req.params;
   const networkKey    = Object.entries(DATA_SERVICE).find(([, v]) => v === serviceID)?.[0] || "";
 
-  if (VTU_ENABLED && networkKey) {
+  if (isVtuEnabled() && networkKey) {
     const plans = await fetchVtuDataPlans(networkKey);
     if (plans && plans.length > 0) {
       res.json({ plans, source: "vtu" });

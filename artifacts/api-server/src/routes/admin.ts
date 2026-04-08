@@ -7,10 +7,12 @@ import {
   transactionsTable,
   shareTransactionsTable,
   globalShareStateTable,
+  kvStoreTable,
 } from "@workspace/db";
 import { eq, desc, sql, and, or, ilike } from "drizzle-orm";
 import { requireAuth, type AuthRequest } from "../lib/auth.js";
 import { getSharePrice, getPhase, getSharesUntilNextPhase, PHASE_SIZE } from "../lib/shares.js";
+import { getVtuToken, isVtuEnabled } from "../lib/vtu-token.js";
 
 const router = Router();
 
@@ -452,6 +454,40 @@ router.get("/share-state", requireAdmin, async (req: AuthRequest, res) => {
   } catch (err) {
     req.log.error({ err }, "Admin get share state failed");
     res.status(500).json({ error: "Failed to get share state" });
+  }
+});
+
+// ─── VTU.ng Token Status (admin only) ────────────────────────────────────────
+
+router.get("/vtu-token-status", requireAdmin, async (req: AuthRequest, res) => {
+  try {
+    const [expRow] = await db
+      .select()
+      .from(kvStoreTable)
+      .where(eq(kvStoreTable.key, "vtu_ng_token_expiry"))
+      .limit(1);
+
+    const expiresAt = expRow?.value ? parseInt(expRow.value, 10) : 0;
+    const now = Date.now();
+    const msLeft = expiresAt - now;
+    const hoursLeft = Math.round(msLeft / 3_600_000);
+    const daysLeft  = Math.round(msLeft / 86_400_000 * 10) / 10;
+    const tokenSnippet = getVtuToken()
+      ? getVtuToken().slice(0, 20) + "..." + getVtuToken().slice(-10)
+      : null;
+
+    res.json({
+      enabled: isVtuEnabled(),
+      hasToken: Boolean(getVtuToken()),
+      tokenSnippet,
+      expiresAt: expiresAt ? new Date(expiresAt).toISOString() : null,
+      hoursLeft: expiresAt ? hoursLeft : null,
+      daysLeft: expiresAt ? daysLeft : null,
+      expired: expiresAt ? now > expiresAt : null,
+    });
+  } catch (err) {
+    req.log.error({ err }, "Admin VTU token status failed");
+    res.status(500).json({ error: "Failed to get VTU token status" });
   }
 });
 
