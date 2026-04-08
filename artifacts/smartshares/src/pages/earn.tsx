@@ -190,7 +190,7 @@ export default function Earn() {
             <TabsTrigger value="refer" className="flex-1 rounded-xl data-[state=active]:bg-card data-[state=active]:text-foreground py-3">
               <Users className="w-4 h-4 mr-2" /> Refer
             </TabsTrigger>
-            <TabsTrigger value="legacy" className="flex-1 rounded-xl data-[state=active]:bg-card data-[state=active]:text-blue-400 py-3">
+            <TabsTrigger value="legacy" className="flex-1 rounded-xl data-[state=active]:bg-card data-[state=active]:text-[#D4AF37] py-3">
               <HeartHandshake className="w-4 h-4 mr-2" /> Legacy
             </TabsTrigger>
           </TabsList>
@@ -254,7 +254,7 @@ export default function Earn() {
                 </div>
                 <Button
                   onClick={() => setShowAddForm(!showAddForm)}
-                  className="h-12 px-6 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-bold gap-2"
+                  className="h-12 px-6 rounded-2xl bg-[#D4AF37] hover:bg-[#c9a832] text-black font-bold gap-2"
                 >
                   <Plus className="w-5 h-5" />
                   {showAddForm ? "Cancel" : "Add Next of Kin"}
@@ -263,9 +263,9 @@ export default function Earn() {
 
               {/* Add NOK Form */}
               {showAddForm && (
-                <Card className="p-6 bg-gradient-to-br from-blue-900/20 to-card border-blue-500/20 rounded-3xl">
+                <Card className="p-6 bg-gradient-to-br from-[#D4AF37]/10 to-card border-[#D4AF37]/20 rounded-3xl">
                   <div className="flex items-center gap-3 mb-6">
-                    <div className="bg-blue-500/20 p-2 rounded-xl text-blue-400">
+                    <div className="bg-[#D4AF37]/20 p-2 rounded-xl text-[#D4AF37]">
                       <UserCheck className="w-6 h-6" />
                     </div>
                     <h3 className="text-xl font-display font-bold">New Next of Kin</h3>
@@ -312,7 +312,7 @@ export default function Earn() {
                         <p className="text-xs text-muted-foreground ml-4">of your AG Shares upon transfer</p>
                       </div>
                     </div>
-                    <Button type="submit" disabled={addNok.isPending || nokList.length >= 5} className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold mt-2">
+                    <Button type="submit" disabled={addNok.isPending || nokList.length >= 5} className="w-full h-12 rounded-xl bg-[#D4AF37] hover:bg-[#c9a832] text-black font-bold mt-2">
                       {addNok.isPending ? <Loader2 className="animate-spin" /> : <><Plus className="w-4 h-4 mr-2" /> Add Next of Kin</>}
                     </Button>
                     {nokList.length >= 5 && (
@@ -333,7 +333,7 @@ export default function Earn() {
                   </div>
                   {nokList.map((nok: NextOfKinEntry) => (
                     <Card key={nok.id} className="p-5 bg-card border-border rounded-2xl flex items-center gap-4">
-                      <div className="w-12 h-12 rounded-full bg-blue-500/20 border border-blue-500/30 flex items-center justify-center text-blue-400 font-bold text-lg shrink-0">
+                      <div className="w-12 h-12 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/30 flex items-center justify-center text-[#D4AF37] font-bold text-lg shrink-0">
                         {nok.name.charAt(0).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">

@@ -51,7 +51,7 @@ declare global {
         onClose?: () => void;
       }) => { openIframe: () => void };
     };
-    FlutterwaveCheckout: (config: {
+    FlutterwaveCheckout?: (config: {
       public_key: string;
       tx_ref: string;
       amount: number;
@@ -297,6 +297,30 @@ export default function WalletPage() {
     }
   };
 
+  // ── Ensure Flutterwave SDK is available (loads dynamically if CDN was slow) ─
+  const ensureFlutterwaveLoaded = (): Promise<void> =>
+    new Promise((resolve, reject) => {
+      if (window.FlutterwaveCheckout) { resolve(); return; }
+      // Script already in DOM (from index.html) but may still be loading
+      const existing = document.querySelector('script[src*="flutterwave"]') as HTMLScriptElement | null;
+      if (existing) {
+        const onLoad = () => { resolve(); cleanup(); };
+        const onError = () => { reject(new Error("Flutterwave SDK failed to load")); cleanup(); };
+        const cleanup = () => { existing.removeEventListener("load", onLoad); existing.removeEventListener("error", onError); };
+        existing.addEventListener("load", onLoad);
+        existing.addEventListener("error", onError);
+        // If it loaded between our check and the listener, resolve now
+        setTimeout(() => { if (window.FlutterwaveCheckout) { resolve(); cleanup(); } }, 1000);
+        return;
+      }
+      // Inject script as last resort
+      const script = document.createElement("script");
+      script.src = "https://checkout.flutterwave.com/v3.js";
+      script.onload = () => resolve();
+      script.onerror = () => reject(new Error("Could not load Flutterwave. Try Paystack instead."));
+      document.head.appendChild(script);
+    });
+
   // ── Flutterwave (inline popup v3 JS SDK) ──────────────────────────────────
   const onPayWithFlutterwave = async () => {
     const amount = Number(fundForm.getValues("amount"));
@@ -304,22 +328,26 @@ export default function WalletPage() {
       toast({ title: "Invalid amount", description: "Minimum deposit is ₦100", variant: "destructive" });
       return;
     }
-    if (!window.FlutterwaveCheckout) {
-      toast({ title: "Flutterwave not ready", description: "Please refresh the page and try again.", variant: "destructive" });
-      return;
-    }
 
     setFlutterwaveLoading(true);
     try {
+      // Ensure SDK is loaded (handles slow CDN gracefully)
+      await ensureFlutterwaveLoaded();
+
       const { flutterwavePublicKey } = await loadPaymentConfig(token);
       if (!flutterwavePublicKey) throw new Error("Flutterwave is not configured. Please try Paystack.");
 
       const txRef = `SSAG-${Date.now()}-${user?.id}`;
       const email = user?.email || `user${user?.id}@agsmartshares.ng`;
+      const currentToken = localStorage.getItem("auth_token");
 
-      setFlutterwaveLoading(false); // release spinner before popup
+      setFlutterwaveLoading(false);
 
-      window.FlutterwaveCheckout({
+      // Track whether payment was completed inside the popup
+      // (onclose fires for BOTH manual close AND after callback — we only want the toast on manual close)
+      let paymentCompleted = false;
+
+      window.FlutterwaveCheckout!({
         public_key: flutterwavePublicKey,
         tx_ref: txRef,
         amount,
@@ -332,11 +360,16 @@ export default function WalletPage() {
         },
         callback: async (data) => {
           if (data.status === "successful" || data.status === "completed") {
+            paymentCompleted = true;
             try {
               const verifyRes = await fetch(`${API_BASE}/payments/flutterwave/verify`, {
                 method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ transactionId: data.transaction_id, txRef: data.tx_ref, amount: data.amount }),
+                headers: { "Content-Type": "application/json", Authorization: `Bearer ${currentToken}` },
+                body: JSON.stringify({
+                  transactionId: data.transaction_id,
+                  txRef: data.tx_ref || txRef,
+                  amount: data.amount || amount,
+                }),
               });
               const verifyData = await verifyRes.json();
               if (verifyRes.ok && !verifyData.error) {
@@ -356,12 +389,15 @@ export default function WalletPage() {
           }
         },
         onclose: () => {
-          toast({ title: "Payment closed", description: "No funds were deducted.", variant: "destructive" });
+          // Only show cancellation toast when user manually closes without paying
+          if (!paymentCompleted) {
+            toast({ title: "Payment cancelled", description: "No funds were deducted.", variant: "destructive" });
+          }
         },
       });
     } catch (e: any) {
       setFlutterwaveLoading(false);
-      toast({ title: "Flutterwave failed", description: e.message, variant: "destructive" });
+      toast({ title: "Flutterwave unavailable", description: e.message, variant: "destructive" });
     }
   };
 
