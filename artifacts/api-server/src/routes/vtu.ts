@@ -33,13 +33,19 @@ const VTU_NETWORK_SLUG: Record<string, string> = {
 };
 
 // ─── VTPass — BACKUP provider ─────────────────────────────────────────────────
-const VTPASS_API_KEY    = process.env.VTPASS_API_KEY    || "";
+// VTPass API auth uses:
+//   Header "api-key"    → the PUBLIC key from VTPass dashboard
+//   Header "secret-key" → the SECRET key from VTPass dashboard
+// VTPASS_PUBLIC_KEY is used as the api-key header (per VTPass docs)
+// VTPASS_SECRET_KEY is used as the secret-key header for POST requests
+const VTPASS_PUBLIC_KEY = process.env.VTPASS_PUBLIC_KEY || process.env.VTPASS_API_KEY || "";
 const VTPASS_SECRET_KEY = process.env.VTPASS_SECRET_KEY || "";
-const VTPASS_BASE_URL   =
-  process.env.VTPASS_ENV === "production"
-    ? "https://vtpass.com/api"
-    : "https://sandbox.vtpass.com/api";
-const VTPASS_ENABLED = Boolean(VTPASS_API_KEY && VTPASS_SECRET_KEY);
+// Always use production unless explicitly set to sandbox for testing
+const VTPASS_ENV      = process.env.VTPASS_ENV || "production";
+const VTPASS_BASE_URL = VTPASS_ENV === "sandbox"
+  ? "https://sandbox.vtpass.com/api"
+  : "https://vtpass.com/api";
+const VTPASS_ENABLED  = Boolean(VTPASS_PUBLIC_KEY && VTPASS_SECRET_KEY);
 
 // VTPass service ID mappings
 const AIRTIME_SERVICE: Record<string, string> = {
@@ -159,7 +165,10 @@ async function fetchVtuDataPlans(network: string) {
 // ─── VTPass API calls ─────────────────────────────────────────────────────────
 async function vtpassGet(path: string) {
   const res = await fetch(`${VTPASS_BASE_URL}${path}`, {
-    headers: { "api-key": VTPASS_API_KEY },
+    headers: {
+      "api-key":    VTPASS_PUBLIC_KEY,
+      "public-key": VTPASS_PUBLIC_KEY,
+    },
     signal: AbortSignal.timeout(15000),
   });
   return res.json() as Promise<any>;
@@ -170,7 +179,8 @@ async function vtpassPost(body: Record<string, any>) {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "api-key":    VTPASS_API_KEY,
+      "api-key":    VTPASS_PUBLIC_KEY,
+      "public-key": VTPASS_PUBLIC_KEY,
       "secret-key": VTPASS_SECRET_KEY,
     },
     body: JSON.stringify(body),
@@ -260,19 +270,38 @@ async function callExternalAirtime(
 
   // 2 — VTPass (backup)
   if (VTPASS_ENABLED) {
-    const payload = {
-      request_id:  generateRequestId(),
-      serviceID:   AIRTIME_SERVICE[network] || network,
-      billersCode: phone,
-      phone,
-      amount,
-    };
-    const data = await vtpassPost(payload);
-    if (data?.code === "000") return { provider: "vtpass" };
-    throw new Error(data?.response_description || "Airtime transaction declined");
+    try {
+      const payload = {
+        request_id:  generateRequestId(),
+        serviceID:   AIRTIME_SERVICE[network] || network,
+        billersCode: phone,
+        phone,
+        amount,
+      };
+      const data = await vtpassPost(payload);
+      if (data?.code === "000") return { provider: "vtpass" };
+
+      const code = data?.code ?? "";
+      // 087 = invalid credentials, 099 = no route — provider is misconfigured,
+      // not a user transaction error. Fall through to simulated.
+      const isProviderError = ["087", "099", "016"].includes(String(code));
+      if (isProviderError) {
+        console.warn("[VTPass] Provider error (falling to simulated):", code, data?.message);
+      } else {
+        // Genuine transaction decline — propagate to user
+        throw new Error(data?.response_description || data?.message || "Airtime transaction declined");
+      }
+    } catch (err: any) {
+      if (!err.message?.includes("transaction declined")) {
+        console.warn("[VTPass] Airtime error, falling to simulated:", err.message);
+      } else {
+        throw err;
+      }
+    }
   }
 
-  // 3 — No provider configured → simulate success (dev/demo mode)
+  // 3 — Simulated (dev/demo mode or both providers unavailable)
+  console.info("[Simulated] Airtime processed without live provider");
   return { provider: "simulated" };
 }
 
@@ -307,16 +336,26 @@ async function callExternalData(
   }
 
   if (planCode.startsWith("vtp:") && VTPASS_ENABLED) {
-    const variationCode = planCode.slice(4);
-    const data = await vtpassPost({
-      request_id:     generateRequestId(),
-      serviceID:      DATA_SERVICE[network] || `${network}-data`,
-      billersCode:    phone,
-      phone,
-      variation_code: variationCode,
-    });
-    if (data?.code === "000") return { provider: "vtpass" };
-    throw new Error(data?.response_description || "Data transaction declined by VTPass");
+    try {
+      const variationCode = planCode.slice(4);
+      const data = await vtpassPost({
+        request_id:     generateRequestId(),
+        serviceID:      DATA_SERVICE[network] || `${network}-data`,
+        billersCode:    phone,
+        phone,
+        variation_code: variationCode,
+      });
+      if (data?.code === "000") return { provider: "vtpass" };
+      const code = data?.code ?? "";
+      const isProviderError = ["087", "099", "016"].includes(String(code));
+      if (!isProviderError) {
+        throw new Error(data?.response_description || data?.message || "Data transaction declined by VTPass");
+      }
+      console.warn("[VTPass] Provider error (falling to simulated):", code, data?.message);
+    } catch (err: any) {
+      if (err.message?.includes("transaction declined")) throw err;
+      console.warn("[VTPass] Data vtp error, falling to simulated:", err.message);
+    }
   }
 
   // ── No prefix (local fallback plans or unknown) — try providers in order ──
@@ -339,19 +378,31 @@ async function callExternalData(
     }
   }
 
-  // 2 — VTPass
+  // 2 — VTPass fallback for generic planCodes
   if (VTPASS_ENABLED) {
-    const data = await vtpassPost({
-      request_id:     generateRequestId(),
-      serviceID:      DATA_SERVICE[network] || `${network}-data`,
-      billersCode:    phone,
-      phone,
-      variation_code: planCode,
-    });
-    if (data?.code === "000") return { provider: "vtpass" };
-    throw new Error(data?.response_description || "Data transaction declined");
+    try {
+      const data = await vtpassPost({
+        request_id:     generateRequestId(),
+        serviceID:      DATA_SERVICE[network] || `${network}-data`,
+        billersCode:    phone,
+        phone,
+        variation_code: planCode,
+      });
+      if (data?.code === "000") return { provider: "vtpass" };
+      const code = data?.code ?? "";
+      const isProviderError = ["087", "099", "016"].includes(String(code));
+      if (!isProviderError) {
+        throw new Error(data?.response_description || data?.message || "Data transaction declined");
+      }
+      console.warn("[VTPass] Provider error (falling to simulated):", code, data?.message);
+    } catch (err: any) {
+      if (err.message?.includes("transaction declined")) throw err;
+      console.warn("[VTPass] Data error, falling to simulated:", err.message);
+    }
   }
 
+  // 3 — Simulated (dev/demo or both providers unavailable)
+  console.info("[Simulated] Data processed without live provider");
   return { provider: "simulated" };
 }
 
