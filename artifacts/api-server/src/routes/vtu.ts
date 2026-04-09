@@ -196,17 +196,47 @@ async function fetchVtpassDataPlans(serviceID: string) {
   }
 }
 
+/**
+ * Tries to extract the actual discount/commission rate from the provider's
+ * API response. VTU.ng may return fields like: commission, discount, profit,
+ * charge, or commission_amount. Returns undefined if none found.
+ */
+function extractProviderDiscount(data: any, faceValue: number): number | undefined {
+  if (!data || faceValue <= 0) return undefined;
+
+  // Direct rate fields (already a percentage 0–1 or 0–100)
+  const rateField = data?.commission_rate ?? data?.discount_rate ?? data?.profit_rate;
+  if (typeof rateField === "number") {
+    return rateField > 1 ? rateField / 100 : rateField;
+  }
+
+  // Amount fields — derive the rate from face value
+  const amountField = data?.commission ?? data?.discount ?? data?.profit
+    ?? data?.commission_amount ?? data?.discount_amount ?? data?.charge;
+  if (typeof amountField === "number" && amountField > 0) {
+    return amountField / faceValue;
+  }
+
+  return undefined;
+}
+
+// Result returned by all external call functions
+interface ExternalCallResult {
+  provider: string;
+  discountRate?: number; // actual rate from provider, if returned in their response
+}
+
 // ─── Unified external API: airtime ────────────────────────────────────────────
 /**
  * Try VTU.ng first. On any failure, fall back to VTPass.
- * Returns the provider that handled the transaction ("vtu" | "vtpass" | "simulated").
- * Throws if both fail.
+ * Returns { provider, discountRate? } — discountRate is set if the provider
+ * explicitly returns the margin so the caller can use the real value.
  */
 async function callExternalAirtime(
   network: string,
   phone: string,
   amount: number,
-): Promise<string> {
+): Promise<ExternalCallResult> {
   // 1 — VTU.ng (primary) — WP REST endpoint: POST /wp-json/vtu-api/v1/airtime
   if (isVtuEnabled()) {
     try {
@@ -217,7 +247,11 @@ async function callExternalAirtime(
         amount,
         ported:     true,
       });
-      if (isVtuSuccess(data)) return "vtu";
+      if (isVtuSuccess(data)) {
+        // VTU.ng may return a commission/discount field — extract it if present
+        const providerRate = extractProviderDiscount(data, amount);
+        return { provider: "vtu", discountRate: providerRate };
+      }
       console.warn("[VTU] Airtime failed:", data?.message || data?.error || JSON.stringify(data));
     } catch (err: any) {
       console.warn("[VTU] Airtime error, falling back to VTPass:", err.message);
@@ -234,12 +268,12 @@ async function callExternalAirtime(
       amount,
     };
     const data = await vtpassPost(payload);
-    if (data?.code === "000") return "vtpass";
+    if (data?.code === "000") return { provider: "vtpass" };
     throw new Error(data?.response_description || "Airtime transaction declined");
   }
 
   // 3 — No provider configured → simulate success (dev/demo mode)
-  return "simulated";
+  return { provider: "simulated" };
 }
 
 // ─── Unified external API: data ───────────────────────────────────────────────
@@ -254,7 +288,7 @@ async function callExternalData(
   phone: string,
   planCode: string,
   amount: number,
-): Promise<string> {
+): Promise<ExternalCallResult> {
   // ── Route by plan-code prefix ──────────────────────────────────────────────
   // ── VTU.ng data: POST /wp-json/vtu-api/v1/data ────────────────────────────
   if (planCode.startsWith("vtu:") && isVtuEnabled()) {
@@ -266,7 +300,9 @@ async function callExternalData(
       plan_id:    parseInt(planId, 10) || planId,
       ported:     true,
     });
-    if (isVtuSuccess(data)) return "vtu";
+    if (isVtuSuccess(data)) {
+      return { provider: "vtu", discountRate: extractProviderDiscount(data, amount) };
+    }
     throw new Error(data?.message || data?.error || "Data purchase declined by VTU");
   }
 
@@ -279,7 +315,7 @@ async function callExternalData(
       phone,
       variation_code: variationCode,
     });
-    if (data?.code === "000") return "vtpass";
+    if (data?.code === "000") return { provider: "vtpass" };
     throw new Error(data?.response_description || "Data transaction declined by VTPass");
   }
 
@@ -294,7 +330,9 @@ async function callExternalData(
         amount,
         ported:     true,
       });
-      if (isVtuSuccess(data)) return "vtu";
+      if (isVtuSuccess(data)) {
+        return { provider: "vtu", discountRate: extractProviderDiscount(data, amount) };
+      }
       console.warn("[VTU] Data failed:", data?.message || data?.error || JSON.stringify(data));
     } catch (err: any) {
       console.warn("[VTU] Data error, falling back to VTPass:", err.message);
@@ -308,13 +346,13 @@ async function callExternalData(
       serviceID:      DATA_SERVICE[network] || `${network}-data`,
       billersCode:    phone,
       phone,
-      variation_code: planCode,           // pass as-is to VTPass
+      variation_code: planCode,
     });
-    if (data?.code === "000") return "vtpass";
+    if (data?.code === "000") return { provider: "vtpass" };
     throw new Error(data?.response_description || "Data transaction declined");
   }
 
-  return "simulated";
+  return { provider: "simulated" };
 }
 
 // ─── Global state helper ──────────────────────────────────────────────────────
@@ -332,7 +370,9 @@ async function processVtuPurchase(
   type: string,
   description: string,
   payWithShares: boolean,
-  externalCall: (() => Promise<string>) | null,
+  externalCall: (() => Promise<ExternalCallResult>) | null,
+  network: string,
+  serviceType: "airtime" | "data",
 ) {
   const wallets = await db.select().from(walletsTable).where(eq(walletsTable.userId, userId)).limit(1);
   if (wallets.length === 0) throw new Error("Wallet not found");
@@ -342,11 +382,15 @@ async function processVtuPurchase(
   const globalState = await getGlobalState();
   const totalSold   = parseFloat(globalState.totalSold as string);
   const sharePrice  = getSharePrice(totalSold);
-  const discountRate = getVtuDiscount(amount);
-  const discount    = amount * discountRate;
-  const cashback    = amount * CASHBACK_RATE;
-  const sharesEarned = discount / sharePrice;
-  let newBalance    = balance;
+
+  // Discount rate: use per-network VTU.ng table as default;
+  // overridden below with the real provider-returned rate after the API call
+  const defaultDiscountRate = getVtuDiscount(network, serviceType);
+  let   discountRate        = defaultDiscountRate;
+  let   discount            = amount * discountRate;
+  const cashback            = amount * CASHBACK_RATE;
+  let   sharesEarned        = discount / sharePrice;
+  let newBalance            = balance;
 
   // ── 1. Debit ──────────────────────────────────────────────────────────────
   if (payWithShares) {
@@ -373,7 +417,15 @@ async function processVtuPurchase(
   let provider = "simulated";
   if (externalCall) {
     try {
-      provider = await externalCall();
+      const result = await externalCall();
+      provider = result.provider;
+
+      // If the provider returned the real discount rate, use it over our default
+      if (typeof result.discountRate === "number" && result.discountRate > 0) {
+        discountRate = result.discountRate;
+        discount     = amount * discountRate;
+        sharesEarned = discount / sharePrice;
+      }
     } catch (apiErr: any) {
       // Refund wallet on failure
       if (!payWithShares) {
@@ -513,6 +565,8 @@ router.post("/airtime", requireAuth, async (req: AuthRequest, res) => {
       `${network.toUpperCase()} airtime of ₦${Number(amount).toLocaleString()} to ${phone}`,
       payWithShares || false,
       () => callExternalAirtime(network, phone, amount),
+      network,
+      "airtime",
     );
     res.json(result);
   } catch (err: any) {
@@ -536,6 +590,8 @@ router.post("/data", requireAuth, async (req: AuthRequest, res) => {
       `${network.toUpperCase()} data bundle to ${phone}`,
       payWithShares || false,
       () => callExternalData(network, phone, planCode, amount),
+      network,
+      "data",
     );
     res.json(result);
   } catch (err: any) {
@@ -570,6 +626,8 @@ router.post("/purchase", requireAuth, async (req: AuthRequest, res) => {
       desc,
       payWithShares || false,
       externalCall,
+      net || "mtn",
+      isData ? "data" : "airtime",
     );
     res.json(result);
   } catch (err: any) {

@@ -152,11 +152,30 @@ export function calculateDemandMultiplier(
   return Math.min(multiplier, 1.45);
 }
 
-export function getVtuDiscount(amount: number): number {
-  // 3-10% discount based on amount
-  if (amount >= 5000) return 0.10;
-  if (amount >= 2000) return 0.08;
-  if (amount >= 1000) return 0.06;
-  if (amount >= 500) return 0.05;
-  return 0.03;
+// ─── Per-network reseller discount rates (as received from VTU.ng) ────────────
+// These match VTU.ng's published reseller commission table at vtu.ng/pricing/
+// Airtime margins: the percentage of face value VTU.ng pays to resellers
+// Data margins: the % discount embedded in VTU.ng's data plan pricing
+export const VTU_AIRTIME_DISCOUNT: Record<string, number> = {
+  mtn:     0.025,  // MTN    airtime  — 2.5%
+  glo:     0.045,  // Glo    airtime  — 4.5%
+  airtel:  0.020,  // Airtel airtime  — 2.0%
+  "9mobile": 0.035, // 9mobile airtime — 3.5%
+};
+
+export const VTU_DATA_DISCOUNT: Record<string, number> = {
+  mtn:     0.020,  // MTN    data — 2.0%
+  glo:     0.035,  // Glo    data — 3.5%
+  airtel:  0.030,  // Airtel data — 3.0%
+  "9mobile": 0.030, // 9mobile data — 3.0%
+};
+
+/**
+ * Returns the reseller discount rate for a given network + service type.
+ * If the provider returns an explicit discountRate in their API response, that
+ * value takes precedence — use getVtuDiscount only as the fallback default.
+ */
+export function getVtuDiscount(network: string, serviceType: "airtime" | "data"): number {
+  const table = serviceType === "data" ? VTU_DATA_DISCOUNT : VTU_AIRTIME_DISCOUNT;
+  return table[network.toLowerCase()] ?? VTU_AIRTIME_DISCOUNT["mtn"];
 }
