@@ -86,7 +86,7 @@ export default function Dashboard() {
           ₦{fmt(stats?.generalPool ?? 0, 2)}
         </p>
         <p className="text-xs text-muted-foreground mt-1">
-          Platform liquidity — all deposits + VTU revenue. Funds all withdrawals &amp; share buybacks.
+          Utility discount profits + 5% share conversion fee + 10% next-of-kin legacy fee. Operates independently of user wallets.
         </p>
       </Card>
 

@@ -577,10 +577,11 @@ async function processVtuPurchase(
 
   const newTotalSold  = totalSold + sharesEarned;
   const currentPool   = parseFloat(globalState.generalPool as string);
+  // Only the utility discount profit flows to the admin pool
   await db.update(globalShareStateTable).set({
     totalSold:   String(newTotalSold),
     shareDemand: String(parseFloat(globalState.shareDemand as string) + amount),
-    generalPool: String(currentPool + amount),   // every naira spent flows to admin pool
+    generalPool: String(currentPool + discount),   // discount profit → admin pool
   }).where(eq(globalShareStateTable.id, globalState.id));
 
   await db.insert(transactionsTable).values({

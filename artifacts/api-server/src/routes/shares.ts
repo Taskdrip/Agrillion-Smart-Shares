@@ -18,6 +18,7 @@ import {
   getPhasePrices,
   getTransactionBonusRate,
   calculateDemandMultiplier,
+  LEGACY_FEE,
   PLATFORM_FEE,
   TOTAL_SUPPLY,
   PUBLIC_SUPPLY,
@@ -249,9 +250,11 @@ router.post("/buy", requireAuth, async (req: AuthRequest, res) => {
       });
     }
     const newTotalSold = totalSold + sharesAmount;
+    // 5% platform fee goes to admin pool
+    const buyPool = parseFloat(globalState.generalPool as string) + fee;
     await db
       .update(globalShareStateTable)
-      .set({ totalSold: String(newTotalSold) })
+      .set({ totalSold: String(newTotalSold), generalPool: String(buyPool) })
       .where(eq(globalShareStateTable.id, globalState.id));
     await db.insert(shareTransactionsTable).values({
       userId: req.userId!,
@@ -332,9 +335,10 @@ router.post("/sell", requireAuth, async (req: AuthRequest, res) => {
     const { txVelocity, volume24h, uniqueBuyers } = await getDemandMetrics();
     const demandMultiplier = calculateDemandMultiplier(txVelocity, volume24h, uniqueBuyers);
     const price = getSharePrice(totalSold, demandMultiplier);
-    const nairaAmount = amount * price;
-    const fee = nairaAmount * PLATFORM_FEE;
-    const netNaira = nairaAmount - fee;
+    const nairaAmount  = amount * price;
+    const fee          = nairaAmount * PLATFORM_FEE;   // 5% platform fee → pool
+    const legacyFee    = nairaAmount * LEGACY_FEE;     // 10% next-of-kin legacy → pool
+    const netNaira     = nairaAmount - fee - legacyFee; // user receives 85%
     const currentShares = parseFloat(shareBalances[0].shares as string);
     const newShareBalance = currentShares - amount;
     await db
@@ -346,16 +350,8 @@ router.post("/sell", requireAuth, async (req: AuthRequest, res) => {
       .from(walletsTable)
       .where(eq(walletsTable.userId, req.userId!))
       .limit(1);
-    // General pool funds the share buyback payout
-    const currentPool = parseFloat(globalState.generalPool as string);
-    if (currentPool < netNaira) {
-      res.status(400).json({ error: "Share sale temporarily unavailable — pool processing. Try again shortly." });
-      return;
-    }
-    await db.update(globalShareStateTable)
-      .set({ generalPool: String(currentPool - netNaira) })
-      .where(eq(globalShareStateTable.id, globalState.id));
 
+    // Credit user wallet — independent of pool
     let newWalletBalance = netNaira;
     if (wallets.length > 0) {
       newWalletBalance = parseFloat(wallets[0].balance as string) + netNaira;
@@ -364,6 +360,13 @@ router.post("/sell", requireAuth, async (req: AuthRequest, res) => {
         .set({ balance: String(newWalletBalance) })
         .where(eq(walletsTable.userId, req.userId!));
     }
+
+    // 5% fee + 10% legacy both flow to admin pool
+    const sellPool = parseFloat(globalState.generalPool as string) + fee + legacyFee;
+    await db.update(globalShareStateTable)
+      .set({ generalPool: String(sellPool) })
+      .where(eq(globalShareStateTable.id, globalState.id));
+
     await db.insert(shareTransactionsTable).values({
       userId: req.userId!,
       type: "sell",
@@ -375,15 +378,16 @@ router.post("/sell", requireAuth, async (req: AuthRequest, res) => {
       userId: req.userId!,
       type: "share_sell",
       amount: String(netNaira),
-      description: `Converted ${amount} AG Shares to ₦${netNaira.toLocaleString()}`,
+      description: `Converted ${amount} AG Shares to ₦${netNaira.toLocaleString()} (5% fee + 10% legacy deducted)`,
       status: "success",
     });
     res.json({
       success: true,
       sharesAmount: amount,
-      nairaAmount: netNaira,
-      sharePrice: price,
+      nairaAmount:  netNaira,
+      sharePrice:   price,
       fee,
+      legacyFee,
       newShareBalance,
       newWalletBalance,
     });
