@@ -68,7 +68,7 @@ export default function Login() {
               Turn Your{" "}
               <span className="text-primary font-extrabold text-lg drop-shadow-[0_0_8px_rgba(0,135,81,0.7)] uppercase tracking-widest">Discounts</span>
               {" "}Into{" "}
-              <span className="text-gold font-extrabold text-lg drop-shadow-[0_0_8px_rgba(212,175,55,0.7)] uppercase tracking-widest">Assets</span>
+              <span className="text-gold font-extrabold text-lg drop-shadow-[0_0_8px_rgba(212,175,55,0.7)] uppercase tracking-widest">Riches</span>
             </p>
           </div>
 
