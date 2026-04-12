@@ -32,6 +32,18 @@ const VTU_NETWORK_SLUG: Record<string, string> = {
   mtn: "mtn", glo: "glo", airtel: "airtel", "9mobile": "9mobile",
 };
 
+// ─── Clubkonnect — SECONDARY provider ────────────────────────────────────────
+// GET-based API. UserID = registered phone number; APIKey from dashboard.
+// Docs: https://www.clubkonnect.com/APIDocs.asp
+const CK_BASE_URL  = "https://www.clubkonnect.com/API";
+const CK_USER_ID   = process.env.CLUBKONNECT_USER_ID  || "";
+const CK_API_KEY   = process.env.CLUBKONNECT_API_KEY  || "";
+const CK_ENABLED   = Boolean(CK_USER_ID && CK_API_KEY);
+// Clubkonnect network codes
+const CK_NETWORK: Record<string, string> = {
+  mtn: "MTN", glo: "GLO", airtel: "AIRTEL", "9mobile": "9MOBILE",
+};
+
 // ─── VTPass — BACKUP provider ─────────────────────────────────────────────────
 // VTPass API auth uses:
 //   Header "api-key"    → the PUBLIC key from VTPass dashboard
@@ -189,6 +201,40 @@ async function vtpassPost(body: Record<string, any>) {
   return res.json() as Promise<any>;
 }
 
+// ─── Clubkonnect API calls ─────────────────────────────────────────────────────
+async function ckGet(endpoint: string, params: Record<string, string>) {
+  const qs = new URLSearchParams({ UserID: CK_USER_ID, APIKey: CK_API_KEY, ...params });
+  const url = `${CK_BASE_URL}/${endpoint}?${qs}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  const text = await res.text();
+  if (text.trim().startsWith("<!")) throw new Error("Clubkonnect returned HTML (blocked)");
+  return JSON.parse(text);
+}
+
+function isCkSuccess(data: any): boolean {
+  if (!data) return false;
+  const s = (data.status ?? "").toString().toLowerCase();
+  return s === "successful" || s === "success" || s === "true" || data.status === true;
+}
+
+/** Fetch data plans from Clubkonnect */
+async function fetchCkDataPlans(network: string) {
+  try {
+    const data = await ckGet("dataplans.asp", { MobileNetwork: CK_NETWORK[network] || network.toUpperCase() });
+    const plans: any[] = Array.isArray(data) ? data : (data?.plans || data?.data || []);
+    if (!plans.length) return null;
+    return plans.map((p: any) => ({
+      code:     `clk:${p.DataPlan || p.plan_id || p.code || p.id}`,
+      name:     p.DataPlan || p.plan_name || p.name || "Bundle",
+      amount:   parseFloat(p.Price || p.price || p.amount || 0),
+      validity: p.Validity || p.validity || "30 days",
+    }));
+  } catch (err: any) {
+    console.warn("[CK] fetchCkDataPlans failed:", err.message);
+    return null;
+  }
+}
+
 /** Fetch data plans from VTPass — returns normalised plan array */
 async function fetchVtpassDataPlans(serviceID: string) {
   try {
@@ -264,11 +310,27 @@ async function callExternalAirtime(
       }
       console.warn("[VTU] Airtime failed:", data?.message || data?.error || JSON.stringify(data));
     } catch (err: any) {
-      console.warn("[VTU] Airtime error, falling back to VTPass:", err.message);
+      console.warn("[VTU] Airtime error, falling back to Clubkonnect:", err.message);
     }
   }
 
-  // 2 — VTPass (backup)
+  // 2 — Clubkonnect (secondary)
+  if (CK_ENABLED) {
+    try {
+      const data = await ckGet("airtime.asp", {
+        MobileNetwork: CK_NETWORK[network] || network.toUpperCase(),
+        Amount:        String(amount),
+        MobileNumber:  phone,
+        RequestID:     generateRequestId(),
+      });
+      if (isCkSuccess(data)) return { provider: "clubkonnect" };
+      console.warn("[CK] Airtime failed:", data?.message || JSON.stringify(data));
+    } catch (err: any) {
+      console.warn("[CK] Airtime error, falling back to VTPass:", err.message);
+    }
+  }
+
+  // 3 — VTPass (backup)
   if (VTPASS_ENABLED) {
     try {
       const payload = {
@@ -335,6 +397,19 @@ async function callExternalData(
     throw new Error(data?.message || data?.error || "Data purchase declined by VTU");
   }
 
+  // ── Clubkonnect data: GET /API/data.asp ───────────────────────────────────
+  if (planCode.startsWith("clk:") && CK_ENABLED) {
+    const planId = planCode.slice(4);
+    const data = await ckGet("data.asp", {
+      MobileNetwork: CK_NETWORK[network] || network.toUpperCase(),
+      DataPlan:      planId,
+      MobileNumber:  phone,
+      RequestID:     generateRequestId(),
+    });
+    if (isCkSuccess(data)) return { provider: "clubkonnect" };
+    throw new Error(data?.message || "Data purchase declined by Clubkonnect");
+  }
+
   if (planCode.startsWith("vtp:") && VTPASS_ENABLED) {
     try {
       const variationCode = planCode.slice(4);
@@ -374,11 +449,27 @@ async function callExternalData(
       }
       console.warn("[VTU] Data failed:", data?.message || data?.error || JSON.stringify(data));
     } catch (err: any) {
-      console.warn("[VTU] Data error, falling back to VTPass:", err.message);
+      console.warn("[VTU] Data error, falling back to Clubkonnect:", err.message);
     }
   }
 
-  // 2 — VTPass fallback for generic planCodes
+  // 2 — Clubkonnect fallback
+  if (CK_ENABLED) {
+    try {
+      const data = await ckGet("data.asp", {
+        MobileNetwork: CK_NETWORK[network] || network.toUpperCase(),
+        DataPlan:      planCode,
+        MobileNumber:  phone,
+        RequestID:     generateRequestId(),
+      });
+      if (isCkSuccess(data)) return { provider: "clubkonnect" };
+      console.warn("[CK] Data failed:", data?.message || JSON.stringify(data));
+    } catch (err: any) {
+      console.warn("[CK] Data error, falling back to VTPass:", err.message);
+    }
+  }
+
+  // 3 — VTPass fallback for generic planCodes
   if (VTPASS_ENABLED) {
     try {
       const data = await vtpassPost({
@@ -641,6 +732,13 @@ router.get("/data-plans", async (req, res) => {
     const plans = await fetchVtuDataPlans(network);
     if (plans && plans.length > 0) {
       res.json({ plans, source: "vtu" });
+      return;
+    }
+  }
+  if (CK_ENABLED) {
+    const plans = await fetchCkDataPlans(network);
+    if (plans && plans.length > 0) {
+      res.json({ plans, source: "clubkonnect" });
       return;
     }
   }

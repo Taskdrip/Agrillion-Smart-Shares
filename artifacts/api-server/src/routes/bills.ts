@@ -13,6 +13,31 @@ const VTU_SECRET_KEY = process.env.VTU_SECRET_KEY || "";
 const VTU_BASE_URL   = "https://api.vtu.ng";
 const VTU_ENABLED    = Boolean(VTU_API_KEY && VTU_SECRET_KEY);
 
+// ─── Clubkonnect — SECONDARY provider ─────────────────────────────────────────
+const CK_BASE_URL = "https://www.clubkonnect.com/API";
+const CK_USER_ID  = process.env.CLUBKONNECT_USER_ID || "";
+const CK_API_KEY  = process.env.CLUBKONNECT_API_KEY || "";
+const CK_ENABLED  = Boolean(CK_USER_ID && CK_API_KEY);
+
+// DISCO codes supported by Clubkonnect
+const CK_DISCO: Record<string, string> = {
+  ikedc: "IKEDC", ekedc: "EKEDC", "eko-electric": "EKEDC",
+  ibedc: "IBEDC", "ibadan-electric": "IBEDC",
+  aedc:  "AEDC",  "abuja-electric": "AEDC",
+  phed:  "PHEDC", "portharcourt-electric": "PHEDC",
+  eedc:  "EEDC",  "enugu-electric": "EEDC",
+  kedco: "KEDCO", "kaduna-electric": "KEDCO",
+  "kano-electric":  "KANO",
+  "jos-electric":   "JOS",
+  "benin-electric":  "BEDC",
+};
+// TV provider codes for Clubkonnect
+const CK_TV: Record<string, string> = {
+  dstv:      "DSTV",
+  gotv:      "GOTV",
+  startimes: "STARTIMES",
+};
+
 // ─── VTPass — BACKUP provider ─────────────────────────────────────────────────
 const VTPASS_API_KEY    = process.env.VTPASS_API_KEY    || "";
 const VTPASS_SECRET_KEY = process.env.VTPASS_SECRET_KEY || "";
@@ -53,6 +78,21 @@ const TV_MAP: Record<string, { vtuName: string; vtpassID: string }> = {
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+async function ckGet(endpoint: string, params: Record<string, string>) {
+  const qs = new URLSearchParams({ UserID: CK_USER_ID, APIKey: CK_API_KEY, ...params });
+  const url = `${CK_BASE_URL}/${endpoint}?${qs}`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
+  const text = await res.text();
+  if (text.trim().startsWith("<!")) throw new Error("Clubkonnect returned HTML (blocked)");
+  return JSON.parse(text);
+}
+
+function isCkSuccess(data: any): boolean {
+  if (!data) return false;
+  const s = (data.status ?? "").toString().toLowerCase();
+  return s === "successful" || s === "success" || s === "true" || data.status === true;
+}
+
 function generateRequestId(): string {
   const ts   = new Date().toISOString().replace(/[-:T.Z]/g, "").slice(0, 14);
   const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -119,11 +159,29 @@ async function callExternalElectricity(
       if (isVtuSuccess(data)) return "vtu";
       console.warn("[VTU] Electricity failed:", data?.description || data?.message || data);
     } catch (err) {
-      console.warn("[VTU] Electricity network error, falling back to VTPass:", err);
+      console.warn("[VTU] Electricity network error, falling back to Clubkonnect:", err);
     }
   }
 
-  // 2 — VTPass (backup)
+  // 2 — Clubkonnect (secondary)
+  if (CK_ENABLED) {
+    try {
+      const ckDisco = CK_DISCO[disco.toLowerCase()] || disco.toUpperCase();
+      const data = await ckGet("electricity.asp", {
+        ElectricDisco: ckDisco,
+        MeterNumber:   meterNumber,
+        MeterType:     meterType.toLowerCase(),
+        Amount:        String(amount),
+        RequestID:     generateRequestId(),
+      });
+      if (isCkSuccess(data)) return "clubkonnect";
+      console.warn("[CK] Electricity failed:", data?.message || JSON.stringify(data));
+    } catch (err) {
+      console.warn("[CK] Electricity error, falling back to VTPass:", err);
+    }
+  }
+
+  // 3 — VTPass (backup)
   if (VTPASS_ENABLED) {
     const variationCode = meterType.toLowerCase() === "prepaid" ? "prepaid" : "postpaid";
     const data = await vtpassPost({
@@ -138,7 +196,7 @@ async function callExternalElectricity(
     throw new Error(data?.response_description || "Electricity payment declined");
   }
 
-  // 3 — Simulated (dev/demo — token generated locally)
+  // 4 — Simulated (dev/demo — token generated locally)
   return "simulated";
 }
 
@@ -163,11 +221,28 @@ async function callExternalTv(
       if (isVtuSuccess(data)) return "vtu";
       console.warn("[VTU] TV failed:", data?.description || data?.message || data);
     } catch (err) {
-      console.warn("[VTU] TV network error, falling back to VTPass:", err);
+      console.warn("[VTU] TV network error, falling back to Clubkonnect:", err);
     }
   }
 
-  // 2 — VTPass (backup)
+  // 2 — Clubkonnect (secondary)
+  if (CK_ENABLED) {
+    try {
+      const ckProvider = CK_TV[provider.toLowerCase()] || provider.toUpperCase();
+      const data = await ckGet("cabletv.asp", {
+        SmartCardNo: smartcard,
+        CableTV:     ckProvider,
+        Package:     planCode,
+        RequestID:   generateRequestId(),
+      });
+      if (isCkSuccess(data)) return "clubkonnect";
+      console.warn("[CK] TV failed:", data?.message || JSON.stringify(data));
+    } catch (err) {
+      console.warn("[CK] TV error, falling back to VTPass:", err);
+    }
+  }
+
+  // 3 — VTPass (backup)
   if (VTPASS_ENABLED) {
     const data = await vtpassPost({
       request_id:     generateRequestId(),
@@ -181,6 +256,7 @@ async function callExternalTv(
     throw new Error(data?.response_description || "TV subscription declined");
   }
 
+  // 4 — Simulated
   return "simulated";
 }
 
