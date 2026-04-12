@@ -4,6 +4,7 @@ import { ThemeProvider } from "next-themes";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider, useAuth } from "@/lib/auth-provider";
+import { ChatWidget } from "@/components/ChatWidget";
 import NotFound from "@/pages/not-found";
 
 import Login from "./pages/login";
@@ -59,6 +60,7 @@ function App() {
           <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
             <AuthProvider>
               <Router />
+              <ChatWidget />
             </AuthProvider>
           </WouterRouter>
           <Toaster />

@@ -11,6 +11,7 @@ import leaderboardRouter from "./leaderboard.js";
 import liquidityRouter from "./liquidity.js";
 import paymentsRouter from "./payments.js";
 import adminRouter from "./admin.js";
+import anthropicRouter from "./anthropic/index.js";
 
 const router: IRouter = Router();
 
@@ -27,5 +28,6 @@ router.use("/leaderboard", leaderboardRouter);
 router.use("/liquidity", liquidityRouter);
 router.use("/payments", paymentsRouter);
 router.use("/admin", adminRouter);
+router.use("/anthropic", anthropicRouter);
 
 export default router;

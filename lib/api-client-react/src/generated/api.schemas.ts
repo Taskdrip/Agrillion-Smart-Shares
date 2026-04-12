@@ -530,7 +530,6 @@ export interface AdminStats {
   currentPhase: number;
   phaseProgress: number;
   liquidityPool: number;
-  generalPool: number;
   totalWalletBalance: number;
   totalAirtimeSold: number;
   totalDataSold: number;
@@ -583,6 +582,39 @@ export interface NextOfKinRequest {
 export interface NokShareTransferRequest {
   /** @minimum 0.001 */
   sharesAmount: number;
+}
+
+export interface AnthropicConversation {
+  id: number;
+  title: string;
+  createdAt: string;
+}
+
+export interface AnthropicMessage {
+  id: number;
+  conversationId: number;
+  role: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface CreateAnthropicConversationBody {
+  title: string;
+}
+
+export interface SendAnthropicMessageBody {
+  content: string;
+}
+
+export interface AnthropicConversationWithMessages {
+  id: number;
+  title: string;
+  createdAt: string;
+  messages: AnthropicMessage[];
+}
+
+export interface AnthropicError {
+  error: string;
 }
 
 export type GetDataPlansParams = {

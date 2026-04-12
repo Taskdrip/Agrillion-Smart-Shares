@@ -8,3 +8,5 @@ export * from "./spins";
 export * from "./price_history";
 export * from "./next_of_kin";
 export * from "./kv_store";
+export * from "./conversations";
+export * from "./messages";
