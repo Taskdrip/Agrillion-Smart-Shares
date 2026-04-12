@@ -127,7 +127,7 @@ export default function Login() {
           {/* Mission statement */}
           <div className="glass-card p-8 rounded-3xl border-primary/20 text-center">
             <p className="text-lg md:text-xl font-semibold text-foreground leading-relaxed max-w-2xl mx-auto">
-              "We are on a mission to democratize wealth creation. Every time you buy airtime, pay a bill, or transact on our platform, you automatically earn <span className="text-primary font-bold">AG Shares</span> — real digital assets that grow in value as our community grows."
+              "We are on a mission to spread wealth creation. Every time you buy airtime, pay a bill, or transact on our platform, you automatically earn <span className="text-primary font-bold">AG Shares</span> — real digital assets that grow in value as our community grows."
             </p>
             <p className="text-sm text-muted-foreground mt-4 font-medium">— Agrillion Global LLC</p>
           </div>
