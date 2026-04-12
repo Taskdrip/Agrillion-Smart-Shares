@@ -27,6 +27,7 @@ export const globalShareStateTable = pgTable("global_share_state", {
   totalSold: numeric("total_sold", { precision: 24, scale: 6 }).notNull().default("0"),
   liquidityPool: numeric("liquidity_pool", { precision: 18, scale: 2 }).notNull().default("0"),
   shareDemand: numeric("share_demand", { precision: 18, scale: 2 }).notNull().default("0"),
+  totalReferralShares: numeric("total_referral_shares", { precision: 24, scale: 6 }).notNull().default("0"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
 

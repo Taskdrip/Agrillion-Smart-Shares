@@ -10,8 +10,9 @@ export const PHASE_SIZE = 10_000_000;
 export const TOTAL_PHASES = 50;
 export const PLATFORM_FEE = 0.05;
 export const DAILY_LIMIT = 1_000_000;
-export const REFERRAL_THRESHOLD = 5;
-export const REFERRAL_REWARD = 0.1;
+export const REFERRAL_THRESHOLD = 1;
+export const REFERRAL_REWARD    = 1;        // 1 AG Share per qualifying referral
+export const REFERRAL_SHARE_CAP = 100_000_000; // max 100M shares awarded via referrals
 export const DISCOUNT_RATE = 0.05; // 5% base discount (3-10% range)
 export const CASHBACK_RATE = 0.01;
 

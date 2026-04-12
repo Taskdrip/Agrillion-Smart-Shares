@@ -23,11 +23,13 @@ router.get("/stats", requireAuth, async (req: AuthRequest, res) => {
       refs.map(r => db.select({ name: usersTable.name }).from(usersTable).where(eq(usersTable.id, r.referredId)).limit(1))
     );
     const completed = refs.filter(r => r.status === "completed").length;
-    const totalSharesEarned = Math.floor(completed / 5) * 0.1;
+    const pending   = refs.filter(r => r.status === "pending").length;
+    // 1 AG Share per completed referral (referral must transact to qualify)
+    const totalSharesEarned = completed * 1;
     res.json({
       totalReferrals: refs.length,
       completedReferrals: completed,
-      pendingReferrals: refs.length - completed,
+      pendingReferrals: pending,
       totalSharesEarned,
       referralCode: user[0].referralCode,
       referrals: refs.map((r, i) => ({

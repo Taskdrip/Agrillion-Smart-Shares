@@ -1,9 +1,9 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { walletsTable, transactionsTable, shareBalancesTable, globalShareStateTable, shareTransactionsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { walletsTable, transactionsTable, shareBalancesTable, globalShareStateTable, shareTransactionsTable, referralsTable, usersTable } from "@workspace/db";
+import { eq, and } from "drizzle-orm";
 import { requireAuth, type AuthRequest } from "../lib/auth.js";
-import { getSharePrice, getTransactionBonusRate, getVtuDiscount, CASHBACK_RATE, DAILY_LIMIT } from "../lib/shares.js";
+import { getSharePrice, getTransactionBonusRate, getVtuDiscount, CASHBACK_RATE, DAILY_LIMIT, REFERRAL_REWARD, REFERRAL_SHARE_CAP } from "../lib/shares.js";
 import { getVtuToken, isVtuEnabled } from "../lib/vtu-token.js";
 
 const router = Router();
@@ -414,6 +414,79 @@ async function getGlobalState() {
   return s;
 }
 
+// ─── Referral completion ──────────────────────────────────────────────────────
+/**
+ * Called after a user's first successful transaction.
+ * If the user was referred (has a pending referral), and the global referral
+ * shares cap (100M) has not been reached, awards 1 AG Share to the referrer
+ * and marks the referral as "completed".
+ */
+async function completePendingReferral(userId: number) {
+  try {
+    // Find pending referral where this user is the referred party
+    const pending = await db
+      .select()
+      .from(referralsTable)
+      .where(and(eq(referralsTable.referredId, userId), eq(referralsTable.status, "pending")))
+      .limit(1);
+    if (pending.length === 0) return; // No pending referral
+
+    const referral   = pending[0];
+    const globalState = await getGlobalState();
+    const totalRefShares = parseFloat(globalState.totalReferralShares as string);
+
+    // Hard cap: stop awarding after 100M referral shares
+    if (totalRefShares >= REFERRAL_SHARE_CAP) {
+      console.info("[Referral] Cap reached — no reward issued for referral", referral.id);
+      return;
+    }
+
+    // Award 1 AG Share to the referrer
+    const referrerBalance = await db
+      .select()
+      .from(shareBalancesTable)
+      .where(eq(shareBalancesTable.userId, referral.referrerId))
+      .limit(1);
+
+    if (referrerBalance.length > 0) {
+      const current = parseFloat(referrerBalance[0].shares as string);
+      await db.update(shareBalancesTable)
+        .set({
+          shares:      String(current + REFERRAL_REWARD),
+          totalEarned: String(parseFloat(referrerBalance[0].totalEarned as string) + REFERRAL_REWARD),
+        })
+        .where(eq(shareBalancesTable.userId, referral.referrerId));
+
+      // Record the share transaction for the referrer
+      const sharePrice = parseFloat(globalState.totalSold as string) > 0
+        ? getSharePrice(parseFloat(globalState.totalSold as string))
+        : 1;
+      await db.insert(shareTransactionsTable).values({
+        userId:      referral.referrerId,
+        type:        "referral",
+        shares:      String(REFERRAL_REWARD),
+        nairaAmount: String(REFERRAL_REWARD * sharePrice),
+        sharePrice:  String(sharePrice),
+      });
+
+      // Update global referral shares counter
+      await db.update(globalShareStateTable)
+        .set({ totalReferralShares: String(totalRefShares + REFERRAL_REWARD) })
+        .where(eq(globalShareStateTable.id, globalState.id));
+    }
+
+    // Mark referral as completed
+    await db.update(referralsTable)
+      .set({ status: "completed" })
+      .where(eq(referralsTable.id, referral.id));
+
+    console.info("[Referral] Awarded 1 AG Share to referrer", referral.referrerId, "for referred user", userId);
+  } catch (err: any) {
+    // Non-blocking — don't fail the purchase if referral award fails
+    console.warn("[Referral] completePendingReferral error:", err.message);
+  }
+}
+
 // ─── Core purchase processor ──────────────────────────────────────────────────
 async function processVtuPurchase(
   userId: number,
@@ -532,6 +605,9 @@ async function processVtuPurchase(
       });
     }
   }
+
+  // ── 5. Referral reward — award 1 AG Share to referrer on first transaction ──
+  await completePendingReferral(userId);
 
   const updatedBalance = await db.select().from(shareBalancesTable).where(eq(shareBalancesTable.userId, userId)).limit(1);
   return {

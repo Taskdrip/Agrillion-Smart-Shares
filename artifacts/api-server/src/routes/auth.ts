@@ -7,7 +7,7 @@ import {
   referralsTable,
   nextOfKinTable,
 } from "@workspace/db";
-import { REFERRAL_THRESHOLD, REFERRAL_REWARD } from "../lib/shares.js";
+import { REFERRAL_THRESHOLD, REFERRAL_REWARD } from "../lib/shares.js"; // kept for import compat
 import { eq, or } from "drizzle-orm";
 import {
   hashPassword,
@@ -74,32 +74,14 @@ router.post("/register", async (req, res) => {
     await db.insert(walletsTable).values({ userId: user.id });
     await db.insert(shareBalancesTable).values({ userId: user.id });
     if (referredBy) {
+      // Record pending referral — reward (1 AG Share) is granted only when the
+      // referred user completes their first transaction, and only if global
+      // referral shares issued < 100M cap. See vtu.ts processVtuPurchase.
       await db.insert(referralsTable).values({
         referrerId: referredBy,
         referredId: user.id,
         status: "pending",
       });
-      const completedRefs = await db
-        .select()
-        .from(referralsTable)
-        .where(eq(referralsTable.referrerId, referredBy));
-      if (completedRefs.length >= REFERRAL_THRESHOLD) {
-        const refBalance = await db
-          .select()
-          .from(shareBalancesTable)
-          .where(eq(shareBalancesTable.userId, referredBy))
-          .limit(1);
-        if (refBalance.length > 0) {
-          const current = parseFloat(refBalance[0].shares as string);
-          await db
-            .update(shareBalancesTable)
-            .set({
-              shares: String(current + REFERRAL_REWARD),
-              totalEarned: String(parseFloat(refBalance[0].totalEarned as string) + REFERRAL_REWARD),
-            })
-            .where(eq(shareBalancesTable.userId, referredBy));
-        }
-      }
     }
     const token = signToken(user.id);
     res.status(201).json({
