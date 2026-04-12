@@ -18,7 +18,6 @@ import {
   getPhasePrices,
   getTransactionBonusRate,
   calculateDemandMultiplier,
-  LEGACY_FEE,
   PLATFORM_FEE,
   TOTAL_SUPPLY,
   PUBLIC_SUPPLY,
@@ -337,8 +336,7 @@ router.post("/sell", requireAuth, async (req: AuthRequest, res) => {
     const price = getSharePrice(totalSold, demandMultiplier);
     const nairaAmount  = amount * price;
     const fee          = nairaAmount * PLATFORM_FEE;   // 5% platform fee → pool
-    const legacyFee    = nairaAmount * LEGACY_FEE;     // 10% next-of-kin legacy → pool
-    const netNaira     = nairaAmount - fee - legacyFee; // user receives 85%
+    const netNaira     = nairaAmount - fee;             // user receives 95%
     const currentShares = parseFloat(shareBalances[0].shares as string);
     const newShareBalance = currentShares - amount;
     await db
@@ -361,8 +359,8 @@ router.post("/sell", requireAuth, async (req: AuthRequest, res) => {
         .where(eq(walletsTable.userId, req.userId!));
     }
 
-    // 5% fee + 10% legacy both flow to admin pool
-    const sellPool = parseFloat(globalState.generalPool as string) + fee + legacyFee;
+    // 5% platform fee flows to admin pool
+    const sellPool = parseFloat(globalState.generalPool as string) + fee;
     await db.update(globalShareStateTable)
       .set({ generalPool: String(sellPool) })
       .where(eq(globalShareStateTable.id, globalState.id));
@@ -378,7 +376,7 @@ router.post("/sell", requireAuth, async (req: AuthRequest, res) => {
       userId: req.userId!,
       type: "share_sell",
       amount: String(netNaira),
-      description: `Converted ${amount} AG Shares to ₦${netNaira.toLocaleString()} (5% fee + 10% legacy deducted)`,
+      description: `Converted ${amount} AG Shares to ₦${netNaira.toLocaleString()} (5% platform fee deducted)`,
       status: "success",
     });
     res.json({
@@ -387,7 +385,6 @@ router.post("/sell", requireAuth, async (req: AuthRequest, res) => {
       nairaAmount:  netNaira,
       sharePrice:   price,
       fee,
-      legacyFee,
       newShareBalance,
       newWalletBalance,
     });

@@ -62,7 +62,7 @@ export default function Shares() {
   const sellAmount = sellForm.watch("amount") || 0;
 
   const estimatedShares = ((Number(buyAmount) / currentPrice) * 0.95).toFixed(4);
-  const estimatedNaira  = ((Number(sellAmount) * currentPrice) * 0.85).toFixed(2); // 5% platform + 10% legacy
+  const estimatedNaira  = ((Number(sellAmount) * currentPrice) * 0.95).toFixed(2); // 5% platform fee
 
   const phases = phasesData?.phases || [];
 
@@ -292,7 +292,7 @@ export default function Shares() {
                     </p>
                     <p className="text-3xl font-display font-bold">₦{Number(estimatedNaira).toLocaleString()}</p>
                     <p className="text-[10px] text-muted-foreground mt-3 flex items-center gap-1">
-                      <Info className="w-3 h-3" /> 5% platform fee + 10% next-of-kin legacy deducted · 1 AG = ₦{currentPrice.toFixed(2)}
+                      <Info className="w-3 h-3" /> 5% platform fee deducted · 1 AG = ₦{currentPrice.toFixed(2)}
                     </p>
                   </div>
 

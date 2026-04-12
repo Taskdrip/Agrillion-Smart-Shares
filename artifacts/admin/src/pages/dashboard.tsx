@@ -86,7 +86,7 @@ export default function Dashboard() {
           ₦{fmt(stats?.generalPool ?? 0, 2)}
         </p>
         <p className="text-xs text-muted-foreground mt-1">
-          Utility discount profits + 5% share conversion fee + 10% next-of-kin legacy fee. Operates independently of user wallets.
+          Utility discount profits + 5% share conversion fee on buys and sells. Operates independently of user wallets.
         </p>
       </Card>
 
