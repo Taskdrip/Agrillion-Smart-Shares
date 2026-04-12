@@ -346,6 +346,16 @@ router.post("/sell", requireAuth, async (req: AuthRequest, res) => {
       .from(walletsTable)
       .where(eq(walletsTable.userId, req.userId!))
       .limit(1);
+    // General pool funds the share buyback payout
+    const currentPool = parseFloat(globalState.generalPool as string);
+    if (currentPool < netNaira) {
+      res.status(400).json({ error: "Share sale temporarily unavailable — pool processing. Try again shortly." });
+      return;
+    }
+    await db.update(globalShareStateTable)
+      .set({ generalPool: String(currentPool - netNaira) })
+      .where(eq(globalShareStateTable.id, globalState.id));
+
     let newWalletBalance = netNaira;
     if (wallets.length > 0) {
       newWalletBalance = parseFloat(wallets[0].balance as string) + netNaira;

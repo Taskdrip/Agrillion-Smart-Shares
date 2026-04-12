@@ -3,7 +3,7 @@ import { useAdminGetStats, useAdminGetShareState } from "@workspace/api-client-r
 import { Card } from "@/components/ui/card";
 import {
   Users, DollarSign, TrendingUp, Activity, Droplets,
-  Zap, BarChart3, Phone, Tv, Bolt, UserCheck,
+  Zap, BarChart3, Phone, Tv, Bolt, UserCheck, Vault,
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -75,6 +75,20 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold text-foreground">Dashboard</h1>
         <p className="text-sm text-muted-foreground mt-1">Platform overview — live data</p>
       </div>
+
+      {/* General Pool — prominent */}
+      <Card className="p-5 bg-primary/5 border-primary/30 relative overflow-hidden">
+        <div className="absolute right-5 top-5 w-12 h-12 rounded-xl flex items-center justify-center bg-primary/15">
+          <Vault className="w-6 h-6 text-primary" />
+        </div>
+        <p className="text-xs font-semibold text-primary uppercase tracking-widest mb-1">General Admin Pool</p>
+        <p className="text-3xl font-extrabold text-foreground pr-14">
+          ₦{fmt(stats?.generalPool ?? 0, 2)}
+        </p>
+        <p className="text-xs text-muted-foreground mt-1">
+          Platform liquidity — all deposits + VTU revenue. Funds all withdrawals &amp; share buybacks.
+        </p>
+      </Card>
 
       {/* Primary stats */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

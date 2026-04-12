@@ -530,6 +530,7 @@ export interface AdminStats {
   currentPhase: number;
   phaseProgress: number;
   liquidityPool: number;
+  generalPool: number;
   totalWalletBalance: number;
   totalAirtimeSold: number;
   totalDataSold: number;

@@ -49,6 +49,10 @@ router.get("/stats", requireAdmin, async (req: AuthRequest, res) => {
       globalState.length > 0
         ? parseFloat(globalState[0].liquidityPool as string)
         : 0;
+    const generalPool =
+      globalState.length > 0
+        ? parseFloat(globalState[0].generalPool as string)
+        : 0;
     const totalWalletBalance = wallets.reduce(
       (sum, w) => sum + parseFloat(w.balance as string),
       0
@@ -92,6 +96,7 @@ router.get("/stats", requireAdmin, async (req: AuthRequest, res) => {
       currentPhase,
       phaseProgress,
       liquidityPool,
+      generalPool,
       totalWalletBalance,
       totalAirtimeSold: totalAirtime,
       totalDataSold: totalData,

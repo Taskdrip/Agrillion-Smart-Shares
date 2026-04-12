@@ -1,9 +1,16 @@
 import { Router } from "express";
 import { db } from "@workspace/db";
-import { walletsTable, transactionsTable } from "@workspace/db";
+import { walletsTable, transactionsTable, globalShareStateTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { requireAuth, type AuthRequest } from "../lib/auth.js";
 import { DAILY_LIMIT } from "../lib/shares.js";
+
+async function getGlobalState() {
+  const rows = await db.select().from(globalShareStateTable).limit(1);
+  if (rows.length > 0) return rows[0];
+  const [s] = await db.insert(globalShareStateTable).values({}).returning();
+  return s;
+}
 
 const router = Router();
 
@@ -46,12 +53,20 @@ router.post("/fund", requireAuth, async (req: AuthRequest, res) => {
       return;
     }
     const wallet = await getOrCreateWallet(req.userId!);
-    const newBalance = parseFloat(wallet.balance as string) + amount;
+    const newBalance   = parseFloat(wallet.balance as string) + amount;
     const newDeposited = parseFloat(wallet.totalDeposited as string) + amount;
     await db.update(walletsTable).set({
       balance: String(newBalance),
       totalDeposited: String(newDeposited),
     }).where(eq(walletsTable.userId, req.userId!));
+
+    // All deposited money flows into the general pool
+    const state    = await getGlobalState();
+    const newPool  = parseFloat(state.generalPool as string) + amount;
+    await db.update(globalShareStateTable)
+      .set({ generalPool: String(newPool) })
+      .where(eq(globalShareStateTable.id, state.id));
+
     await db.insert(transactionsTable).values({
       userId: req.userId!,
       type: "fund",
@@ -86,17 +101,32 @@ router.post("/withdraw", requireAuth, async (req: AuthRequest, res) => {
       res.status(400).json({ error: "Insufficient balance" });
       return;
     }
-    const newBalance = balance - amount;
+
+    // Check general pool has sufficient funds
+    const state     = await getGlobalState();
+    const poolBal   = parseFloat(state.generalPool as string);
+    if (poolBal < amount) {
+      res.status(400).json({ error: "Withdrawal temporarily unavailable — pool processing. Try again shortly." });
+      return;
+    }
+
+    const newBalance   = balance - amount;
     const newWithdrawn = parseFloat(wallet.totalWithdrawn as string) + amount;
     await db.update(walletsTable).set({
-      balance: String(newBalance),
+      balance:        String(newBalance),
       totalWithdrawn: String(newWithdrawn),
     }).where(eq(walletsTable.userId, req.userId!));
+
+    // Deduct from general pool
+    await db.update(globalShareStateTable)
+      .set({ generalPool: String(poolBal - amount) })
+      .where(eq(globalShareStateTable.id, state.id));
+
     const [tx] = await db.insert(transactionsTable).values({
       userId: req.userId!,
       type: "withdraw",
       amount: String(amount),
-      description: `Withdrawal of ₦${amount.toLocaleString()} to ${bankAccount}`,
+      description: `Withdrawal of ₦${amount.toLocaleString()} to ${bankAccount || "account"}`,
       status: "pending",
     }).returning();
     res.json({
@@ -125,8 +155,23 @@ router.post("/transfer", requireAuth, async (req: AuthRequest, res) => {
       res.status(400).json({ error: "Insufficient balance" });
       return;
     }
+
+    // Check general pool has sufficient funds
+    const state   = await getGlobalState();
+    const poolBal = parseFloat(state.generalPool as string);
+    if (poolBal < amount) {
+      res.status(400).json({ error: "Transfer temporarily unavailable — pool processing. Try again shortly." });
+      return;
+    }
+
     const newBalance = balance - amount;
     await db.update(walletsTable).set({ balance: String(newBalance) }).where(eq(walletsTable.userId, req.userId!));
+
+    // Deduct from general pool
+    await db.update(globalShareStateTable)
+      .set({ generalPool: String(poolBal - amount) })
+      .where(eq(globalShareStateTable.id, state.id));
+
     const [tx] = await db.insert(transactionsTable).values({
       userId: req.userId!,
       type: "withdraw",

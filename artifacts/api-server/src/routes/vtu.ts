@@ -575,10 +575,12 @@ async function processVtuPurchase(
     });
   }
 
-  const newTotalSold = totalSold + sharesEarned;
+  const newTotalSold  = totalSold + sharesEarned;
+  const currentPool   = parseFloat(globalState.generalPool as string);
   await db.update(globalShareStateTable).set({
     totalSold:   String(newTotalSold),
     shareDemand: String(parseFloat(globalState.shareDemand as string) + amount),
+    generalPool: String(currentPool + amount),   // every naira spent flows to admin pool
   }).where(eq(globalShareStateTable.id, globalState.id));
 
   await db.insert(transactionsTable).values({
